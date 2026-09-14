@@ -1,0 +1,161 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../shared/api';
+import type { Form, FormField, PagedSubmissions, Submission } from '../../shared/types';
+import { FullPageLoader } from '../../shared/ui/FullPageLoader';
+
+export function SubmissionsTable() {
+  const [formId, setFormId] = useState<string>('');
+  const [status, setStatus] = useState<string>('');
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
+
+  const { data: forms } = useQuery({
+    queryKey: ['forms'],
+    queryFn: () => api.get<Form[]>('/forms'),
+  });
+
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (formId) params.set('formId', formId);
+  if (status) params.set('status', status);
+
+  const { data: paged, isLoading } = useQuery({
+    queryKey: ['submissions', formId, status, page],
+    queryFn: () => api.get<PagedSubmissions>(`/submissions?${params}`),
+  });
+
+  const selectedForm = formId ? forms?.find((f) => f.id === formId) : null;
+  const columns = buildColumns(selectedForm?.fields, paged?.items);
+
+  const totalPages = paged ? Math.max(1, Math.ceil(paged.total / paged.pageSize)) : 1;
+
+  return (
+    <div>
+      <h2 className="mb-4 text-xl font-semibold">Заявки</h2>
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div>
+          <span className="mb-1 block text-xs text-gray-500">Форма</span>
+          <select
+            className="rounded border px-2 py-1 text-sm"
+            value={formId}
+            onChange={(e) => { setFormId(e.target.value); setPage(1); }}
+          >
+            <option value="">Все</option>
+            {forms?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <span className="mb-1 block text-xs text-gray-500">Статус</span>
+          <select
+            className="rounded border px-2 py-1 text-sm"
+            value={status}
+            onChange={(e) => { setStatus(e.target.value); setPage(1); }}
+          >
+            <option value="">Все</option>
+            <option value="new">Новые</option>
+            <option value="processed">Обработанные</option>
+            <option value="spam">Спам</option>
+          </select>
+        </div>
+        <a
+          href={`/api/submissions/export.csv${new URLSearchParams({ ...(formId ? { formId } : {}), ...(status ? { status } : {}) })}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded border px-3 py-1 text-sm hover:bg-gray-50"
+        >
+          CSV-экспорт
+        </a>
+      </div>
+
+      {isLoading ? <FullPageLoader /> : (
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-gray-50 text-gray-600">
+              <tr>
+                <th className="px-3 py-2">Дата</th>
+                {columns.map((c) => <th key={c.key} className="px-3 py-2">{c.label}</th>)}
+                <th className="px-3 py-2">Статус</th>
+                <th className="px-3 py-2">Заметка</th>
+                <th className="px-3 py-2" />
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {paged?.items.map((sub) => (
+                <SubmissionRow key={sub.id} sub={sub} columns={columns} />
+              ))}
+              {!paged?.items.length && (
+                <tr><td colSpan={100} className="px-4 py-8 text-center text-gray-400">Нет заявок</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {paged && paged.total > pageSize && (
+        <div className="mt-4 flex items-center justify-center gap-2">
+          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="rounded border px-3 py-1 text-sm disabled:opacity-40">← Назад</button>
+          <span className="text-sm text-gray-500">{page} / {totalPages}</span>
+          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="rounded border px-3 py-1 text-sm disabled:opacity-40">Далее →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface Column {
+  key: string;
+  label: string;
+}
+
+function buildColumns(formFields: FormField[] | undefined, items: Submission[] | undefined): Column[] {
+  if (formFields?.length) return formFields.map((f) => ({ key: f.key, label: f.label || f.key }));
+  const keys = new Set<string>();
+  items?.forEach((s) => Object.keys(s.data).forEach((k) => keys.add(k)));
+  return [...keys].map((k) => ({ key: k, label: k }));
+}
+
+const STATUS_OPTIONS = ['new', 'processed', 'spam'] as const;
+
+function SubmissionRow({ sub, columns }: { sub: Submission; columns: Column[] }) {
+  const qc = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (patch: { status?: string; notes?: string }) =>
+      api.patch(`/submissions/${sub.id}`, patch),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['submissions'] }),
+  });
+
+  return (
+    <tr className="hover:bg-gray-50">
+      <td className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap">
+        {new Date(sub.createdAt).toLocaleString('ru-RU')}
+      </td>
+      {columns.map((c) => (
+        <td key={c.key} className="px-3 py-2 text-sm">
+          {String(sub.data[c.key] ?? '')}
+        </td>
+      ))}
+      <td className="px-3 py-2">
+        <select
+          className="rounded border px-1 py-0.5 text-xs"
+          value={sub.status}
+          onChange={(e) => mutation.mutate({ status: e.target.value })}
+        >
+          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </td>
+      <td className="px-3 py-2">
+        <input
+          className="w-24 rounded border px-1 py-0.5 text-xs"
+          defaultValue={sub.notes}
+          onBlur={(e) => {
+            const v = e.target.value;
+            if (v !== sub.notes) mutation.mutate({ notes: v });
+          }}
+        />
+      </td>
+      <td className="px-3 py-2 text-xs text-gray-400">
+        {mutation.isPending && '...'}
+      </td>
+    </tr>
+  );
+}

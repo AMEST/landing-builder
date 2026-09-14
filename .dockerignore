@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+.git/
+.github/
+docs/
+.env
+*.log
+Dockerfile
+docker-compose.yml

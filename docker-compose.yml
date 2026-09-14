@@ -1,0 +1,78 @@
+version: '3.8'
+
+# Важно для podman 3.4.x (CNI): compose-сети и статические IP тут НЕ работают.
+#   * podman-compose генерирует conflist с cniVersion 1.0.0, firewall-плагин её
+#     не понимает -> контейнеры молча прицепляются к дефолтной сети `podman`;
+#   * дефолтная сеть создана без плагина dnsname -> DNS имён контейнеров нет,
+#     поэтому `mongo` не резолвится в web;
+#   * podman 3.4 игнорирует сетевые опции (alias=/ip=) и не имеет `network connect --ip`.
+# Поэтому обе службы работают в host-сети: web ходит в Mongo по localhost:27017.
+#
+# На docker или podman >= 4 (netavark + aardvark-dns) можно вернуть стандартный вариант:
+# сети/алиасы заработают автоматически, тогда локальную сеть app-net и extra_hosts
+# можно задействовать как обычно (ниже закомментирован прежний вариант).
+
+services:
+  mongo:
+    image: mongo:7
+    network_mode: host        # mongod bind-ит 27017 на хосте
+    environment:
+      MONGO_INITDB_DATABASE: landing
+    volumes:
+      - mongo_data:/data/db
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    network_mode: host        # Kestrel слушает :8080 прямо на хосте, порты не публикуем
+    environment:
+      Mongo__ConnectionString: mongodb://localhost:27017
+      Mongo__DatabaseName: landing
+      Session__TtlDays: 7
+      Security__IframeAllowedHosts: youtube.com,vimeo.com
+      Media__MaxSizeMb: 10
+      Media__AllowedMime: image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4
+    depends_on:
+      - mongo
+
+volumes:
+  mongo_data:
+
+# Прежний вариант (docker / podman >= 4), для справки:
+# networks:
+#   app-net:
+#     driver: bridge
+#
+# services:
+#   mongo:
+#     image: mongo:7
+#     ports:
+#       - "27017:27017"
+#     environment:
+#       MONGO_INITDB_DATABASE: landing
+#     volumes:
+#       - mongo_data:/data/db
+#     networks:
+#       - app-net
+#
+#   web:
+#     build:
+#       context: .
+#       dockerfile: Dockerfile
+#     ports:
+#       - "8080:8080"
+#     networks:
+#       - app-net
+#     environment:
+#       Mongo__ConnectionString: mongodb://mongo:27017
+#       Mongo__DatabaseName: landing
+#       Session__TtlDays: 7
+#       Security__IframeAllowedHosts: youtube.com,vimeo.com
+#       Media__MaxSizeMb: 10
+#       Media__AllowedMime: image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4
+#     depends_on:
+#       - mongo
+#
+# volumes:
+#   mongo_data:

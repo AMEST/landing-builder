@@ -1,0 +1,16 @@
+using LandingBuilder.Shared.DTOs;
+
+namespace LandingBuilder.Api.Services;
+
+public interface IPagesAppService
+{
+    Task<List<PageSummaryDto>> ListAsync(string userId);
+    Task<PageDto?> GetAsync(string userId, string id);
+    Task<PageSummaryDto> CreateAsync(string userId, CreatePageRequest request);
+    Task<PageSummaryDto?> UpdateAsync(string userId, string id, UpdatePageRequest request);
+    Task<PageSummaryDto?> PublishAsync(string userId, string id);
+    Task<PageSummaryDto?> SetHomeAsync(string userId, string id);
+    Task<PageSummaryDto?> DuplicateAsync(string userId, string id);
+    Task<PageSummaryDto?> ReplaceAsync(string userId, string id, ReplacePageRequest request);
+    Task<bool> DeleteAsync(string userId, string id);
+}

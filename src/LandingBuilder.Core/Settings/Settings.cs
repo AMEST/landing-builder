@@ -1,0 +1,40 @@
+namespace LandingBuilder.Core.Settings;
+
+public class MongoOptions
+{
+    public const string SectionName = "Mongo";
+    public string ConnectionString { get; set; } = "mongodb://localhost:27017";
+    public string DatabaseName { get; set; } = string.Empty;
+}
+
+public class AuthCookieOptions
+{
+    public const string SectionName = "Session";
+    public int TtlDays { get; set; } = 7;
+}
+
+public class SecurityOptions
+{
+    public const string SectionName = "Security";
+    public string[] IframeAllowedHosts { get; set; } = Array.Empty<string>();
+}
+
+public class MediaOptions
+{
+    public const string SectionName = "Media";
+    public int MaxSizeMb { get; set; } = 10;
+    public string[] AllowedMime { get; set; } = Array.Empty<string>();
+}
+
+public class TelegramOptions
+{
+    public const string SectionName = "Telegram";
+    public string BotToken { get; set; } = string.Empty;
+}
+
+public class AdminSeedOptions
+{
+    public const string SectionName = "AdminSeed";
+    public string LoginSeed { get; set; } = string.Empty;
+    public string PasswordSeed { get; set; } = string.Empty;
+}

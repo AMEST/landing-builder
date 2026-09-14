@@ -1,0 +1,35 @@
+using LandingBuilder.Api.Services;
+using Microsoft.AspNetCore.Authorization;
+
+namespace LandingBuilder.Api.Controllers;
+
+[ApiController]
+[Route("api/public/pages")]
+public class PublicPagesController : ControllerBase
+{
+    private readonly IPublicPagesAppService _pages;
+
+    public PublicPagesController(IPublicPagesAppService pages)
+    {
+        _pages = pages;
+    }
+
+    [Authorize]
+    [HttpGet("preview/{id}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PageDto>> Preview(string id)
+        => await _pages.PreviewAsync(id) is { } page ? Ok(page) : NotFound();
+
+    [HttpGet("home")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PageDto>> GetHome()
+        => await _pages.GetHomeAsync() is { } page ? Ok(page) : NotFound();
+
+    [HttpGet("{slug}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PageDto>> GetBySlug(string slug)
+        => await _pages.GetBySlugAsync(slug) is { } page ? Ok(page) : NotFound();
+}

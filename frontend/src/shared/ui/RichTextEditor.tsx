@@ -1,0 +1,61 @@
+import { useEditor, EditorContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+
+export function RichTextEditor({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (html: string) => void;
+  placeholder?: string;
+}) {
+  const editor = useEditor({
+    extensions: [StarterKit],
+    content: value,
+    editorProps: {
+      attributes: {
+        class: 'prose max-w-none min-h-[120px] rounded border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400',
+        ...(placeholder ? { 'data-placeholder': placeholder } : {}),
+      },
+    },
+    onUpdate: ({ editor: e }) => {
+      const html = e.getHTML();
+      if (html !== value) onChange(html);
+    },
+  });
+
+  if (!editor) return null;
+
+  const btn = (active: boolean, title: string, onClick: () => void, children: React.ReactNode) => (
+    <button
+      type="button"
+      title={title}
+      onClick={(e) => { e.preventDefault(); onClick(); }}
+      className={`rounded px-2 py-1 text-xs font-semibold ${active ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:bg-gray-200'}`}
+    >
+      {children}
+    </button>
+  );
+
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-0.5 rounded border border-gray-200 bg-gray-50 p-1">
+        {btn(editor.isActive('bold'), 'Жирный', () => editor.chain().focus().toggleBold().run(), 'B')}
+        {btn(editor.isActive('italic'), 'Курсив', () => editor.chain().focus().toggleItalic().run(), 'I')}
+        {btn(editor.isActive('strike'), 'Зачёркнутый', () => editor.chain().focus().toggleStrike().run(), 'S')}
+        <span className="mx-1 h-4 w-px bg-gray-300" />
+        {btn(editor.isActive('heading', { level: 2 }), 'Заголовок H2', () => editor.chain().focus().toggleHeading({ level: 2 }).run(), 'H2')}
+        {btn(editor.isActive('heading', { level: 3 }), 'Заголовок H3', () => editor.chain().focus().toggleHeading({ level: 3 }).run(), 'H3')}
+        <span className="mx-1 h-4 w-px bg-gray-300" />
+        {btn(editor.isActive('bulletList'), 'Список', () => editor.chain().focus().toggleBulletList().run(), '•')}
+        {btn(editor.isActive('orderedList'), 'Нумерованный список', () => editor.chain().focus().toggleOrderedList().run(), '1.')}
+        {btn(editor.isActive('blockquote'), 'Цитата', () => editor.chain().focus().toggleBlockquote().run(), '"')}
+        {btn(editor.isActive('codeBlock'), 'Код', () => editor.chain().focus().toggleCodeBlock().run(), '</>')}
+        <span className="mx-1 h-4 w-px bg-gray-300" />
+        {btn(true, 'Очистить формат', () => editor.chain().focus().unsetAllMarks().clearNodes().run(), '×')}
+      </div>
+      <EditorContent editor={editor} />
+    </div>
+  );
+}
