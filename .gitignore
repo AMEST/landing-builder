@@ -9,6 +9,7 @@ tests/**/obj/
 node_modules/
 frontend/dist/
 frontend/.env.local
+frontend/tsconfig.tsbuildinfo
 
 # Environment
 .env
