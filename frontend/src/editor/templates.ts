@@ -180,6 +180,126 @@ const brutalismCards = s('section', {
   ]),
 ]);
 
+const gradientCards = s('section', {
+  padding: 'lg', horizontalPadding: 'md', contentAlign: 'center',
+  background: '#f8fafc', backgroundImage: '', backgroundSize: 'cover',
+  width: '100', widthUnit: '%', height: '', heightUnit: 'px', maxWidth: '1200',
+}, [
+  s('heading', { text: 'Наши преимущества', level: 2, align: 'center', color: '#0f172a' }),
+  s('columns', { gap: 24, ratio: 'equal', columns: 3 }, [
+    s('html', {
+      raw: `<div style="background:#ffffff; border-radius:8px; box-shadow:0 4px 14px rgba(15,23,42,0.08); overflow:hidden;">
+  <div style="height:4px; background:linear-gradient(90deg,#6366f1,#22d3ee);"></div>
+  <div style="padding:28px 24px;">
+    <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; color:#0f172a;">Заголовок первый</h3>
+    <p style="margin:0; color:#475569; line-height:1.6; font-size:15px;">Короткое описание преимущества, укладывающееся в пару строк.</p>
+  </div>
+</div>`,
+    }),
+    s('html', {
+      raw: `<div style="background:#ffffff; border-radius:8px; box-shadow:0 4px 14px rgba(15,23,42,0.08); overflow:hidden;">
+  <div style="height:4px; background:linear-gradient(90deg,#6366f1,#22d3ee);"></div>
+  <div style="padding:28px 24px;">
+    <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; color:#0f172a;">Заголовок второй</h3>
+    <p style="margin:0; color:#475569; line-height:1.6; font-size:15px;">Ещё одно важное преимущество, которое стоит подчеркнуть.</p>
+  </div>
+</div>`,
+    }),
+    s('html', {
+      raw: `<div style="background:#ffffff; border-radius:8px; box-shadow:0 4px 14px rgba(15,23,42,0.08); overflow:hidden;">
+  <div style="height:4px; background:linear-gradient(90deg,#6366f1,#22d3ee);"></div>
+  <div style="padding:28px 24px;">
+    <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; color:#0f172a;">Заголовок третий</h3>
+    <p style="margin:0; color:#475569; line-height:1.6; font-size:15px;">И третье преимущество, завершающее общее впечатление.</p>
+  </div>
+</div>`,
+    }),
+  ]),
+]);
+
+const rowsCards = s('section', {
+  padding: 'lg', horizontalPadding: 'md', contentAlign: 'stretch',
+  background: '#ffffff', backgroundImage: '', backgroundSize: 'cover',
+  width: '100', widthUnit: '%', height: '', heightUnit: 'px', maxWidth: '1200',
+}, [
+  s('heading', { text: 'Почему мы', level: 2, align: 'center', color: '#0f172a' }),
+  s('columns', { gap: 24, ratio: '30/70' }, [
+    s('heading', { text: '01', level: 1, align: 'left', color: '#6366f1' }),
+    s('section', {
+      padding: 'none', horizontalPadding: 'none', contentAlign: 'stretch',
+      background: 'transparent', backgroundImage: '', backgroundSize: 'cover',
+      width: '100', widthUnit: '%', height: '', heightUnit: 'px', maxWidth: '1200',
+    }, [
+      s('heading', { text: 'Дизайн', level: 3, align: 'left', color: '#0f172a' }),
+      s('text', {
+        html: '<p>Продумываем структуру и подачу, чтобы страница читалась легко и приводила к нужному действию.</p>',
+        align: 'left', color: '#475569', bodySize: 16, h2Size: 24, h3Size: 20,
+      }),
+    ]),
+  ]),
+  s('divider', { style: 'solid', color: '#e2e8f0' }),
+  s('columns', { gap: 24, ratio: '30/70' }, [
+    s('heading', { text: '02', level: 1, align: 'left', color: '#6366f1' }),
+    s('section', {
+      padding: 'none', horizontalPadding: 'none', contentAlign: 'stretch',
+      background: 'transparent', backgroundImage: '', backgroundSize: 'cover',
+      width: '100', widthUnit: '%', height: '', heightUnit: 'px', maxWidth: '1200',
+    }, [
+      s('heading', { text: 'Разработка', level: 3, align: 'left', color: '#0f172a' }),
+      s('text', {
+        html: '<p>Собираем быстрые и аккуратные страницы, которые корректно выглядят на любых экранах.</p>',
+        align: 'left', color: '#475569', bodySize: 16, h2Size: 24, h3Size: 20,
+      }),
+    ]),
+  ]),
+  s('divider', { style: 'solid', color: '#e2e8f0' }),
+  s('columns', { gap: 24, ratio: '30/70' }, [
+    s('heading', { text: '03', level: 1, align: 'left', color: '#6366f1' }),
+    s('section', {
+      padding: 'none', horizontalPadding: 'none', contentAlign: 'stretch',
+      background: 'transparent', backgroundImage: '', backgroundSize: 'cover',
+      width: '100', widthUnit: '%', height: '', heightUnit: 'px', maxWidth: '1200',
+    }, [
+      s('heading', { text: 'Запуск', level: 3, align: 'left', color: '#0f172a' }),
+      s('text', {
+        html: '<p>Публикуем, проверяем работу форм и аналитики и помогаем с первыми правками.</p>',
+        align: 'left', color: '#475569', bodySize: 16, h2Size: 24, h3Size: 20,
+      }),
+    ]),
+  ]),
+]);
+
+const softCards = s('section', {
+  padding: 'lg', horizontalPadding: 'md', contentAlign: 'center',
+  background: '#ffffff', backgroundImage: '', backgroundSize: 'cover',
+  width: '100', widthUnit: '%', height: '', heightUnit: 'px', maxWidth: '1200',
+}, [
+  s('heading', { text: 'Наши услуги', level: 2, align: 'center', color: '#0f172a' }),
+  s('columns', { gap: 24, ratio: 'equal', columns: 3 }, [
+    s('html', {
+      raw: `<div style="background:#f1f5f9; border-radius:12px; padding:28px; text-align:center;">
+  <div style="width:52px; height:52px; margin:0 auto 16px; border-radius:50%; background:#6366f1; color:#ffffff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px;">A</div>
+  <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; color:#0f172a;">Услуга первая</h3>
+  <p style="margin:0; color:#475569; line-height:1.6; font-size:15px;">Что делаем и какую задачу решаем — коротко и по делу.</p>
+</div>`,
+    }),
+    s('html', {
+      raw: `<div style="background:#f1f5f9; border-radius:12px; padding:28px; text-align:center;">
+  <div style="width:52px; height:52px; margin:0 auto 16px; border-radius:50%; background:#6366f1; color:#ffffff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px;">B</div>
+  <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; color:#0f172a;">Услуга вторая</h3>
+  <p style="margin:0; color:#475569; line-height:1.6; font-size:15px;">Второе направление работ: описание пользы для клиента.</p>
+</div>`,
+    }),
+    s('html', {
+      raw: `<div style="background:#f1f5f9; border-radius:12px; padding:28px; text-align:center;">
+  <div style="width:52px; height:52px; margin:0 auto 16px; border-radius:50%; background:#6366f1; color:#ffffff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px;">C</div>
+  <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; color:#0f172a;">Услуга третья</h3>
+  <p style="margin:0; color:#475569; line-height:1.6; font-size:15px;">Третье направление: оставляем то, что действительно работает.</p>
+</div>`,
+    }),
+  ]),
+]);
+
 /* ─────────────────────────── 4. GALLERIES ─────────────────────────── */
 
 const carouselEdge = s('section', {
@@ -300,6 +420,9 @@ export const templates: TemplateDef[] = [
   { id: 'cards-flat', category: 'cards', nameKey: 'templates.flatCards.name', descriptionKey: 'templates.flatCards.desc', tree: minimalistCards },
   { id: 'cards-masonry', category: 'cards', nameKey: 'templates.masonry.name', descriptionKey: 'templates.masonry.desc', tree: masonryGrid },
   { id: 'cards-brutal', category: 'cards', nameKey: 'templates.brutal.name', descriptionKey: 'templates.brutal.desc', tree: brutalismCards },
+  { id: 'cards-gradient', category: 'cards', nameKey: 'templates.gradientCards.name', descriptionKey: 'templates.gradientCards.desc', tree: gradientCards },
+  { id: 'cards-rows', category: 'cards', nameKey: 'templates.rowsCards.name', descriptionKey: 'templates.rowsCards.desc', tree: rowsCards },
+  { id: 'cards-soft', category: 'cards', nameKey: 'templates.softCards.name', descriptionKey: 'templates.softCards.desc', tree: softCards },
   { id: 'gallery-carousel', category: 'gallery', nameKey: 'templates.carousel.name', descriptionKey: 'templates.carousel.desc', tree: carouselEdge },
   { id: 'gallery-parallax', category: 'gallery', nameKey: 'templates.parallax.name', descriptionKey: 'templates.parallax.desc', tree: textImageParallax },
   { id: 'form-minimal', category: 'forms', nameKey: 'templates.formMinimal.name', descriptionKey: 'templates.formMinimal.desc', tree: transparentForm },
