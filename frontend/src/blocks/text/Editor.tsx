@@ -13,6 +13,39 @@ export function TextEditor({ block, onChange }: BlockEditorProps) {
         <RichTextEditor value={html} onChange={(value) => onChange({ ...props, html: value })} />
       </label>
       <label className="block">
+        <span className="text-sm">Размер H2 (px)</span>
+        <input
+          type="number"
+          min={8}
+          max={96}
+          className="mt-1 w-full rounded border p-2 text-sm"
+          value={Number(props.h2Size ?? 24)}
+          onChange={(e) => onChange({ ...props, h2Size: Number(e.target.value) })}
+        />
+      </label>
+      <label className="block">
+        <span className="text-sm">Размер H3 (px)</span>
+        <input
+          type="number"
+          min={8}
+          max={96}
+          className="mt-1 w-full rounded border p-2 text-sm"
+          value={Number(props.h3Size ?? 20)}
+          onChange={(e) => onChange({ ...props, h3Size: Number(e.target.value) })}
+        />
+      </label>
+      <label className="block">
+        <span className="text-sm">Размер обычного текста (px)</span>
+        <input
+          type="number"
+          min={8}
+          max={96}
+          className="mt-1 w-full rounded border p-2 text-sm"
+          value={Number(props.bodySize ?? 16)}
+          onChange={(e) => onChange({ ...props, bodySize: Number(e.target.value) })}
+        />
+      </label>
+      <label className="block">
         <span className="text-sm">Цвет текста</span>
         <input
           type="color"

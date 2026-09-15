@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
+import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { Form } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 
 export function FormsList() {
   const qc = useQueryClient();
+  useAdminPageTitle('Формы');
   const { data: forms, isLoading } = useQuery({
     queryKey: ['forms'],
     queryFn: () => api.get<Form[]>('/forms'),

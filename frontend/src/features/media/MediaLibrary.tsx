@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
+import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { MediaFile } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 
@@ -11,6 +12,7 @@ function formatSize(bytes: number): string {
 }
 
 export function MediaLibrary() {
+  useAdminPageTitle('Медиатека');
   const queryClient = useQueryClient();
   const [error, setError] = useState('');
 

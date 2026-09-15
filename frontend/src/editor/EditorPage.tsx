@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../shared/api';
+import { useAdminPageTitle } from '../shared/usePageTitle';
 import type { Page } from '../shared/types';
 import { FullPageLoader } from '../shared/ui/FullPageLoader';
 import { useEditor } from './store';
@@ -18,6 +19,8 @@ export function EditorPage() {
     queryFn: () => api.get<Page>(`/pages/${id}`),
     retry: false,
   });
+
+  useAdminPageTitle(page ? `Редактор: ${page.title}` : 'Редактор');
 
   useEffect(() => {
     if (page && loadedFor.current !== page.id) {

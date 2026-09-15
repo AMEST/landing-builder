@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams, Link } from 'react-router-dom';
 import { BlockRenderer } from '../renderer/BlockRenderer';
 import { api, ApiError } from '../shared/api';
+import { useAdminPageTitle } from '../shared/usePageTitle';
 import type { Page } from '../shared/types';
-import { useEffect } from 'react';
 
 export function PreviewPage() {
   const { id = '' } = useParams();
@@ -14,9 +14,7 @@ export function PreviewPage() {
     retry: false,
   });
 
-  useEffect(() => {
-    document.title = page?.seo?.title || page?.title || 'Просмотр';
-  }, [page]);
+  useAdminPageTitle(page ? `Просмотр: ${page.title}` : 'Просмотр');
 
   if (isLoading) {
     return (

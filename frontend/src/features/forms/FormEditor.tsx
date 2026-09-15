@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
+import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { Form, FormField } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 
@@ -18,6 +19,8 @@ export function FormEditor() {
     queryFn: () => api.get<Form>(`/forms/${id}`),
     enabled: !isNew && !!id,
   });
+
+  useAdminPageTitle(isNew ? 'Новая форма' : `Форма: ${form?.name ?? id}`);
 
   const [name, setName] = useState('');
   const [submitLabel, setSubmitLabel] = useState('Отправить');

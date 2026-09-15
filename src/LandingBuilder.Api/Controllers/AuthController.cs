@@ -27,7 +27,7 @@ public class AuthController : ControllerBase
         var login = request.Login?.Trim() ?? "";
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-        if (!_rateLimiter.Allow($"login:{ip}:{login.ToLowerInvariant()}", 5, TimeSpan.FromMinutes(15)))
+        if (!await _rateLimiter.AllowAsync($"login:{ip}:{login.ToLowerInvariant()}", 5, TimeSpan.FromMinutes(15)))
             return TooManyRequests();
 
         var user = await _auth.ValidateCredentialsAsync(login, request.Password ?? "");

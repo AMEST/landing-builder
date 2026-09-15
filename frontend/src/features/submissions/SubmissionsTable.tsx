@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
+import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { Form, FormField, PagedSubmissions, Submission } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 
 export function SubmissionsTable() {
+  useAdminPageTitle('Заявки');
   const [formId, setFormId] = useState<string>('');
   const [status, setStatus] = useState<string>('');
   const [page, setPage] = useState(1);

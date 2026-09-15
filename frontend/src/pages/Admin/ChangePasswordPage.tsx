@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api';
+import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { ChangePasswordRequest } from '../../shared/types';
 
 export function ChangePasswordPage() {
+  useAdminPageTitle('Смена пароля');
   const [form, setForm] = useState<ChangePasswordRequest>({ currentPassword: '', newPassword: '' });
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');

@@ -90,6 +90,17 @@ public class PagesAppService : IPagesAppService
         return page.ToSummary();
     }
 
+    public async Task<PageSummaryDto?> UnpublishAsync(string userId, string id)
+    {
+        var page = await _pages.GetByIdAsync(id);
+        if (page is null) return null;
+
+        page.Status = "draft";
+        page.PublishedAt = null;
+        await _pages.UpdateAsync(page);
+        return page.ToSummary();
+    }
+
     public async Task<PageSummaryDto?> SetHomeAsync(string userId, string id)
     {
         var page = await _pages.GetByIdAsync(id);
@@ -148,8 +159,15 @@ public class PagesAppService : IPagesAppService
         return source.ToSummary();
     }
 
-    public async Task<bool> DeleteAsync(string userId, string id) =>
-        await _pages.DeleteAsync(id);
+    public async Task<bool> DeleteAsync(string userId, string id)
+    {
+        var page = await _pages.GetByIdAsync(id);
+        if (page is null) return false;
+        if (page.Status == "published")
+            throw new DomainValidationException("page_published", "Сначала снимите страницу с публикации", 409);
+
+        return await _pages.DeleteAsync(id);
+    }
 
     private async Task<string> NextAvailableSlugAsync(string baseSlug)
     {

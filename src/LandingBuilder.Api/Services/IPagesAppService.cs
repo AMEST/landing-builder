@@ -9,6 +9,7 @@ public interface IPagesAppService
     Task<PageSummaryDto> CreateAsync(string userId, CreatePageRequest request);
     Task<PageSummaryDto?> UpdateAsync(string userId, string id, UpdatePageRequest request);
     Task<PageSummaryDto?> PublishAsync(string userId, string id);
+    Task<PageSummaryDto?> UnpublishAsync(string userId, string id);
     Task<PageSummaryDto?> SetHomeAsync(string userId, string id);
     Task<PageSummaryDto?> DuplicateAsync(string userId, string id);
     Task<PageSummaryDto?> ReplaceAsync(string userId, string id, ReplacePageRequest request);

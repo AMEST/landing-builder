@@ -1,9 +1,12 @@
 import { Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/store';
+import { useAdminPageTitle } from '../../shared/usePageTitle';
 
 export function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  useAdminPageTitle('Admin');
 
   if (!user) return <Navigate to="/admin/login" replace />;
 

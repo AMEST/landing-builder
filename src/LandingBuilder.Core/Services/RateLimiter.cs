@@ -4,37 +4,54 @@ namespace LandingBuilder.Core.Services;
 
 public class RateLimiter
 {
-    private readonly ConcurrentDictionary<string, Queue<DateTime>> _log = new();
+    private readonly ConcurrentDictionary<string, Bucket> _log = new();
 
-    public bool Allow(string key, int maxRequests, TimeSpan window)
+    public async Task<bool> AllowAsync(string key, int maxRequests, TimeSpan window)
     {
-        var now = DateTime.UtcNow;
-        var queue = _log.GetOrAdd(key, _ => new Queue<DateTime>());
+        var bucket = _log.GetOrAdd(key, _ => new Bucket());
 
-        lock (queue)
+        await bucket.Gate.WaitAsync();
+        try
         {
-            while (queue.Count > 0 && now - queue.Peek() > window)
-                queue.Dequeue();
+            var now = DateTime.UtcNow;
+            while (bucket.Entries.Count > 0 && now - bucket.Entries.Peek() > window)
+                bucket.Entries.Dequeue();
 
-            if (queue.Count >= maxRequests)
+            if (bucket.Entries.Count >= maxRequests)
                 return false;
 
-            queue.Enqueue(now);
+            bucket.Entries.Enqueue(now);
             return true;
+        }
+        finally
+        {
+            bucket.Gate.Release();
         }
     }
 
-    public void Cleanup(TimeSpan olderThan)
+    public async Task CleanupAsync(TimeSpan olderThan)
     {
-        foreach (var (key, queue) in _log)
+        var cutoff = DateTime.UtcNow - olderThan;
+        foreach (var (key, bucket) in _log)
         {
-            lock (queue)
+            await bucket.Gate.WaitAsync();
+            try
             {
-                while (queue.TryPeek(out var first) && DateTime.UtcNow - first > olderThan)
-                    queue.Dequeue();
-                if (queue.Count == 0)
+                while (bucket.Entries.TryPeek(out var first) && first < cutoff)
+                    bucket.Entries.Dequeue();
+                if (bucket.Entries.Count == 0)
                     _log.TryRemove(key, out _);
             }
+            finally
+            {
+                bucket.Gate.Release();
+            }
         }
+    }
+
+    private sealed class Bucket
+    {
+        public Queue<DateTime> Entries { get; } = new();
+        public SemaphoreSlim Gate { get; } = new(1, 1);
     }
 }

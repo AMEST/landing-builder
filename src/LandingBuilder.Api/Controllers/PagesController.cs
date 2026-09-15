@@ -36,6 +36,10 @@ public class PagesController : ControllerBase
     public async Task<ActionResult<PageSummaryDto>> Publish(string id)
         => await _pages.PublishAsync(CurrentUserId(), id) is { } page ? Ok(page) : NotFound();
 
+    [HttpPost("{id}/unpublish")]
+    public async Task<ActionResult<PageSummaryDto>> Unpublish(string id)
+        => await _pages.UnpublishAsync(CurrentUserId(), id) is { } page ? Ok(page) : NotFound();
+
     [HttpPut("{id}/home")]
     public async Task<ActionResult<PageSummaryDto>> SetHome(string id)
         => await _pages.SetHomeAsync(CurrentUserId(), id) is { } page ? Ok(page) : NotFound();

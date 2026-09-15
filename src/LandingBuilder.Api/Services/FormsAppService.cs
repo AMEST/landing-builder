@@ -119,7 +119,7 @@ public class FormsAppService : IFormsAppService
         if (form is null)
             throw new DomainValidationException("form_not_found", "Форма не найдена", 404);
 
-        if (!_rateLimiter.Allow($"submit:{ip}", 3, TimeSpan.FromMinutes(10)))
+        if (!await _rateLimiter.AllowAsync($"submit:{ip}", 3, TimeSpan.FromMinutes(10)))
             throw new DomainValidationException("rate_limited", "Слишком много отправок", 429);
 
         var honeypot = form.AntiSpam?.HoneypotField;

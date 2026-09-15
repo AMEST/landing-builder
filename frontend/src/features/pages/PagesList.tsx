@@ -27,6 +27,16 @@ export function PagesList() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
   });
 
+  const unpublish = useMutation({
+    mutationFn: (id: string) => api.post<PageSummary>(`/pages/${id}/unpublish`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => api.delete(`/pages/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
+  });
+
   if (isLoading) return <FullPageLoader />;
 
   return (
@@ -100,6 +110,27 @@ export function PagesList() {
                     >
                       Заменить…
                     </button>
+                    {page.status === 'published' ? (
+                      <button
+                        onClick={() => unpublish.mutate(page.id)}
+                        disabled={unpublish.isPending}
+                        className="text-red-600 hover:underline disabled:opacity-50"
+                      >
+                        Снять с публикации
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            if (window.confirm('Удалить страницу?')) remove.mutate(page.id);
+                          }}
+                          disabled={remove.isPending}
+                          className="text-red-600 hover:underline disabled:opacity-50"
+                        >
+                          Удалить
+                        </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>

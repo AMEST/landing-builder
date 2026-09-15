@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
 import { BlockRenderer } from '../renderer/BlockRenderer';
 import { api, ApiError } from '../shared/api';
+import { usePublicPageTitle } from '../shared/usePageTitle';
 import type { Page } from '../shared/types';
-import { useEffect } from 'react';
-import { usePublicSettings } from '../features/settings/useSiteSettings';
 
 export function HomePage() {
   const { data: page, isLoading, error } = useQuery({
@@ -12,11 +11,8 @@ export function HomePage() {
     queryFn: () => api.get<Page>('/public/pages/home'),
     retry: false,
   });
-  const { data: settings } = usePublicSettings();
 
-  useEffect(() => {
-    document.title = page?.seo?.title || page?.title || settings?.siteTitle || 'Лендинг';
-  }, [page, settings]);
+  usePublicPageTitle(page?.seo?.title ?? page?.title ?? null);
 
   if (isLoading) return null;
 

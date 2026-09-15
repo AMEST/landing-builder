@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/store';
 import { ApiError } from '../../shared/api';
+import { useAdminPageTitle } from '../../shared/usePageTitle';
 
 export function LoginPage() {
+  useAdminPageTitle('Вход');
   const { user, status, login } = useAuth();
   const navigate = useNavigate();
   const [loginValue, setLogin] = useState('');

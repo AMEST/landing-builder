@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api';
+import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { SiteSettings } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 import { MediaPickerModal } from '../media/MediaPickerModal';
 import { usePublicSettings } from './useSiteSettings';
 
 export function SettingsPage() {
-  const { isLoading } = useQuery({
+  useAdminPageTitle('Настройки');
+  const { data, isLoading } = useQuery({
     queryKey: ['settings'],
     queryFn: () => api.get<SiteSettings>('/settings'),
   });
@@ -15,6 +17,9 @@ export function SettingsPage() {
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState<SiteSettings>({});
+  useEffect(() => {
+    if (data) setForm(data);
+  }, [data]);
   const [error, setError] = useState('');
   const [pickerTarget, setPickerTarget] = useState<'favicon' | 'ogImage' | null>(null);
 
@@ -38,7 +43,11 @@ export function SettingsPage() {
 
   return (
     <div className="max-w-2xl">
-      <h2 className="mb-4 text-xl font-semibold">Настройки сайта</h2>
+      <h2 className="mb-1 text-xl font-semibold">Настройки сайта</h2>
+      <p className="mb-4 text-sm text-gray-500">
+        Изменения в title, description и og:image попадают в выдаваемый index.html в течение ~5 минут
+        (серверный кеш). Остальные настройки применяются сразу.
+      </p>
 
       <label className="mb-4 block">
         <span className="text-sm">Название сайта</span>
