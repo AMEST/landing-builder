@@ -11,4 +11,5 @@ public static partial class PageMapper
     public static partial PageSummaryDto ToSummary(this Page page);
     public static partial BlockDto ToBlockDto(this BlockNode block);
     public static partial BlockNode ToBlockNode(this BlockDto block);
+    public static partial Page ToEntity(this PageDto page);
 }

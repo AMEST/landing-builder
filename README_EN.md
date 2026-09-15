@@ -15,6 +15,7 @@ Released into the public domain under the Unlicense — see [UNLICENSE](UNLICENS
 - **Pages**: CRUD, publish/unpublish, duplicate, "replace page", set home page.
 - **Forms with submissions**: field builder, Telegram notifications, anti-spam (honeypot + minimum submit time), submissions table with filters/statuses and CSV export.
 - **Media library**: upload to GridFS with size/MIME limits, images served from GridFS metadata.
+- **Backup**: export content (pages, forms, submissions, settings) to JSON and media to ZIP, import with a full replace — for site migration and restore.
 - **Site settings**: site title, favicon, global CSS, meta-description and og:image.
 - **SEO for crawlers without JS**: when serving `index.html` the server injects `<title>`, `description` and Open Graph tags (site-wide from settings, or the specific page's SEO for `/` and `/:slug`); values are cached for 5 minutes.
 - **Authentication**: cookie sessions (Data Protection keys stored in MongoDB), password change, role-based access.
@@ -161,6 +162,7 @@ landing-constructor/
 - `api/pages`: CRUD, `{id}/publish`, `{id}/home`, `{id}/duplicate`, `{id}/replace`.
 - `api/forms`: CRUD; `{id}/submissions`, `{id}/submissions/export.csv`.
 - `api/submissions`: list with filters/pagination, `export.csv`, `PATCH {id}` (status/notes), `DELETE {id}`.
+- `api/backup` (authorized): `GET/POST content` — export/import of content (JSON, full replace); `GET/POST media` — export/import of media (ZIP, id-preserving GridFS restore).
 - `api/media`: upload (authorized), `GET {id}` (public stream), `{id}/meta`, list, delete.
 - `api/settings` (authorized) and `api/public/settings` (public).
 - `api/public/pages`: `home`, `{slug}`, `preview/{id}` (authorized — draft preview).

@@ -9,4 +9,7 @@ public interface IMediaRepository
     Task<MediaFile> SaveAsync(Stream stream, string fileName, string originalName, string contentType, string? uploadedBy);
     Task<IReadOnlyList<MediaFile>> GetAllAsync();
     Task<bool> DeleteAsync(string id);
+    Task<byte[]?> ReadAllBytesAsync(string id);
+    Task DeleteAllAsync();
+    Task RestoreManyAsync(IReadOnlyCollection<MediaRestoreItem> items);
 }

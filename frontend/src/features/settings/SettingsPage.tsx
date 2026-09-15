@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
-import type { SiteSettings } from '../../shared/types';
+import type { BackupSummary, SiteSettings } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 import { MediaPickerModal } from '../media/MediaPickerModal';
-import { usePublicSettings } from './useSiteSettings';
+import { usePublicSettings, PUBLIC_SETTINGS_KEY } from './useSiteSettings';
 
 export function SettingsPage() {
   useAdminPageTitle('Настройки');
@@ -22,6 +22,57 @@ export function SettingsPage() {
   }, [data]);
   const [error, setError] = useState('');
   const [pickerTarget, setPickerTarget] = useState<'favicon' | 'ogImage' | null>(null);
+
+  const contentInputRef = useRef<HTMLInputElement>(null);
+  const mediaInputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<null | 'content' | 'media'>(null);
+  const [backupMsg, setBackupMsg] = useState('');
+  const [backupErr, setBackupErr] = useState('');
+
+  const importContent = async (file: File) => {
+    if (!window.confirm('Восстановление содержимого ЗАМЕНИТ существующие страницы, формы и заявки. Продолжить?')) {
+      if (contentInputRef.current) contentInputRef.current.value = '';
+      return;
+    }
+    setBusy('content');
+    setBackupMsg('');
+    setBackupErr('');
+    try {
+      const summary = await api.upload<BackupSummary>('/backup/content', file);
+      setBackupMsg(`Контент восстановлен: страниц ${summary.pages}, форм ${summary.forms}, заявок ${summary.submissions}`);
+      queryClient.invalidateQueries({ queryKey: ['pages'] });
+      queryClient.invalidateQueries({ queryKey: ['forms'] });
+      queryClient.invalidateQueries({ queryKey: ['submissions'] });
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      queryClient.invalidateQueries({ queryKey: PUBLIC_SETTINGS_KEY });
+      void refetchPublic();
+    } catch (err) {
+      setBackupErr(err instanceof ApiError ? err.message : 'Ошибка восстановления');
+    } finally {
+      setBusy(null);
+      if (contentInputRef.current) contentInputRef.current.value = '';
+    }
+  };
+
+  const importMedia = async (file: File) => {
+    if (!window.confirm('Восстановление медиа ЗАМЕНИТ все файлы в библиотеке. Продолжить?')) {
+      if (mediaInputRef.current) mediaInputRef.current.value = '';
+      return;
+    }
+    setBusy('media');
+    setBackupMsg('');
+    setBackupErr('');
+    try {
+      const summary = await api.upload<BackupSummary>('/backup/media', file);
+      setBackupMsg(`Медиа восстановлено: файлов ${summary.mediaFiles}`);
+      queryClient.invalidateQueries({ queryKey: ['media'] });
+    } catch (err) {
+      setBackupErr(err instanceof ApiError ? err.message : 'Ошибка восстановления');
+    } finally {
+      setBusy(null);
+      if (mediaInputRef.current) mediaInputRef.current.value = '';
+    }
+  };
 
   const save = useMutation({
     mutationFn: () => api.put<SiteSettings>('/settings', form),
@@ -126,6 +177,72 @@ export function SettingsPage() {
           placeholder="Например: body { font-family: sans-serif; }"
         />
       </label>
+
+      <div className="mt-8 border-t pt-6">
+        <h3 className="text-lg font-semibold">Резервная копия</h3>
+        <p className="mb-3 text-sm text-gray-500">
+          Экспорт создаёт полную копию данных сайта. Импорт производит полную замену
+          (страницы, формы, заявки, медиа).
+        </p>
+
+        <span className="text-sm font-medium">Экспорт</span>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <a
+            href="/api/backup/content"
+            className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
+          >
+            Скачать содержимое (.json)
+          </a>
+          <a
+            href="/api/backup/media"
+            className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
+          >
+            Скачать медиа (.zip)
+          </a>
+        </div>
+
+        <span className="mt-4 block text-sm font-medium">Восстановление</span>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => contentInputRef.current?.click()}
+            disabled={busy === 'content'}
+            className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-50"
+          >
+            {busy === 'content' ? 'Импорт контента…' : 'Восстановить содержимое…'}
+          </button>
+          <input
+            ref={contentInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void importContent(f);
+            }}
+          />
+
+          <button
+            onClick={() => mediaInputRef.current?.click()}
+            disabled={busy === 'media'}
+            className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-50"
+          >
+            {busy === 'media' ? 'Импорт медиа…' : 'Восстановить медиа…'}
+          </button>
+          <input
+            ref={mediaInputRef}
+            type="file"
+            accept=".zip,application/zip"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void importMedia(f);
+            }}
+          />
+        </div>
+
+        {backupMsg && <p className="mt-3 text-sm text-green-600">{backupMsg}</p>}
+        {backupErr && <p className="mt-3 text-sm text-red-600">{backupErr}</p>}
+      </div>
 
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 

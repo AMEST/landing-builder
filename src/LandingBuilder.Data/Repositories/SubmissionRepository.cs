@@ -104,4 +104,13 @@ public class SubmissionRepository : ISubmissionRepository
             filter = Builders<Submission>.Filter.And(filter, Builders<Submission>.Filter.Eq(s => s.Status, status));
         return await _submissions.CountDocumentsAsync(filter);
     }
+
+    public async Task DeleteAllAsync() =>
+        await _submissions.DeleteManyAsync(FilterDefinition<Submission>.Empty);
+
+    public async Task InsertManyAsync(IReadOnlyCollection<Submission> submissions)
+    {
+        if (submissions.Count > 0)
+            await _submissions.InsertManyAsync(submissions);
+    }
 }

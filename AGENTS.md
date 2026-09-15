@@ -73,6 +73,7 @@ podman-compose up -d
 - `api/pages`: CRUD, `{id}/publish`, `{id}/home`, `{id}/duplicate`, `{id}/replace`.
 - `api/forms`: CRUD; `{id}/submissions`, `{id}/submissions/export.csv`.
 - `api/submissions`: list with filters/pagination, `export.csv`, `PATCH {id}` (status/notes), `DELETE {id}`.
+- `api/backup` (authorized): `GET content` (JSON), `POST content` (import, full replace), `GET media` (ZIP), `POST media` (import with id-preserving GridFS restore).
 - `api/media`: upload (authorized), `GET {id}` (public, streaming), `{id}/meta`, list, delete.
 - `api/settings` (authorized) and `api/public/settings` (public).
 - `api/public/pages`: `home`, `{slug}`, `preview/{id}` (authorized — draft preview).

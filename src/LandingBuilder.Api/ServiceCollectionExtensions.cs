@@ -31,6 +31,11 @@ public static class ServiceCollectionExtensions
         services.AddOptions<AdminSeedOptions>()
             .Bind(configuration.GetSection(AdminSeedOptions.SectionName))
             .ValidateOnStart();
+        services.AddOptions<BackupOptions>()
+            .Bind(configuration.GetSection(BackupOptions.SectionName))
+            .Validate(o => o.MaxContentMb is > 0 and <= 100, "Backup:MaxContentMb должен быть в диапазоне 1..100")
+            .Validate(o => o.MaxMediaMb is > 0 and <= 1000, "Backup:MaxMediaMb должен быть в диапазоне 1..1000")
+            .ValidateOnStart();
 
         return services;
     }
@@ -89,6 +94,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISiteSettingsAppService, SiteSettingsAppService>();
         services.AddScoped<IPublicPagesAppService, PublicPagesAppService>();
         services.AddScoped<ISpaMetaAppService, SpaMetaAppService>();
+        services.AddScoped<IBackupAppService, BackupAppService>();
         services.AddMemoryCache();
 
         services.AddScoped<IAuthService, AuthService>();

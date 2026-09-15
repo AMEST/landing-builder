@@ -38,3 +38,10 @@ public class AdminSeedOptions
     public string LoginSeed { get; set; } = string.Empty;
     public string PasswordSeed { get; set; } = string.Empty;
 }
+
+public class BackupOptions
+{
+    public const string SectionName = "Backup";
+    public int MaxContentMb { get; set; } = 20;
+    public int MaxMediaMb { get; set; } = 300;
+}

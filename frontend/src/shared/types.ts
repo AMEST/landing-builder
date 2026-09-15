@@ -148,3 +148,10 @@ export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
 }
+
+export interface BackupSummary {
+  pages: number;
+  forms: number;
+  submissions: number;
+  mediaFiles: number;
+}

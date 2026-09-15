@@ -13,4 +13,6 @@ public interface IPageRepository
     Task<bool> DeleteAsync(string id);
     Task<bool> SlugExistsAsync(string slug);
     Task<Page> SetHomeAsync(string id);
+    Task DeleteAllAsync();
+    Task InsertManyAsync(IReadOnlyCollection<Page> pages);
 }

@@ -5,6 +5,7 @@ using LandingBuilder.Core.Settings;
 using LandingBuilder.Data;
 using LandingBuilder.Data.Bson;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using MongoDB.Driver;
 using Serilog;
 using Skidbladnir.DataProtection.MongoDb;
@@ -47,6 +48,15 @@ builder.Services.AddAppServices();
 builder.Services.AddApiInfrastructure();
 
 var app = builder.Build();
+
+var forwardedHeadersOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+    RequireHeaderSymmetry = false
+};
+forwardedHeadersOptions.KnownNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeadersOptions);
 
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())

@@ -77,4 +77,13 @@ public class PageRepository : IPageRepository
 
     public async Task<bool> SlugExistsAsync(string slug) =>
         await _pages.CountDocumentsAsync(p => p.Slug == slug) > 0;
+
+    public async Task DeleteAllAsync() =>
+        await _pages.DeleteManyAsync(FilterDefinition<Page>.Empty);
+
+    public async Task InsertManyAsync(IReadOnlyCollection<Page> pages)
+    {
+        if (pages.Count > 0)
+            await _pages.InsertManyAsync(pages);
+    }
 }

@@ -9,4 +9,6 @@ public interface IFormRepository
     Task<Form> CreateAsync(Form form);
     Task<Form> UpdateAsync(Form form);
     Task<bool> DeleteAsync(string id);
+    Task DeleteAllAsync();
+    Task InsertManyAsync(IReadOnlyCollection<Form> forms);
 }

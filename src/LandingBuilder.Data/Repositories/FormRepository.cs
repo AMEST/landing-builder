@@ -38,4 +38,13 @@ public class FormRepository : IFormRepository
         var result = await _forms.DeleteOneAsync(f => f.Id == id);
         return result.DeletedCount > 0;
     }
+
+    public async Task DeleteAllAsync() =>
+        await _forms.DeleteManyAsync(FilterDefinition<Form>.Empty);
+
+    public async Task InsertManyAsync(IReadOnlyCollection<Form> forms)
+    {
+        if (forms.Count > 0)
+            await _forms.InsertManyAsync(forms);
+    }
 }

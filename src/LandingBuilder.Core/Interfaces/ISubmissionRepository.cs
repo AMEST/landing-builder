@@ -13,4 +13,6 @@ public interface ISubmissionRepository
     Task<bool> DeleteAsync(string id);
     Task<long> CountByFormIdAsync(string formId, string? status = null);
     Task<long> CountAsync(string? formId = null, string? status = null, DateTime? from = null, DateTime? to = null);
+    Task DeleteAllAsync();
+    Task InsertManyAsync(IReadOnlyCollection<Submission> submissions);
 }

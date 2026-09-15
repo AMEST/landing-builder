@@ -15,6 +15,7 @@
 - **Страницы**: CRUD, публикация/снятие с публикации, дублирование, «заменить страницу», назначение главной страницы.
 - **Формы с заявками**: конструктор полей, уведомления в Telegram, анти-спам (honeypot + минимальное время отправки), таблица заявок с фильтрами/статусами и экспортом в CSV.
 - **Медиатека**: загрузка файлов в GridFS, лимиты по размеру и MIME, раздача изображений из метаданных GridFS.
+- **Резервное копирование**: экспорт содержимого (страницы, формы, заявки, настройки) в JSON и медиа в ZIP, импорт с полной заменой — для переноса и восстановления сайта.
 - **Настройки сайта**: название, favicon, глобальный CSS, meta-description и og:image.
 - **SEO для краулеров без JS**: при отдаче `index.html` сервер подставляет `<title>`, `description` и Open Graph-теги (общие из настроек, либо SEO конкретной страницы для `/` и `/:slug`); значения кешируются на 5 минут.
 - **Аутентификация**: cookie-сессии (Data Protection keys в MongoDB), смена пароля, права по ролям.
@@ -161,6 +162,7 @@ landing-constructor/
 - `api/pages`: CRUD, `{id}/publish`, `{id}/home`, `{id}/duplicate`, `{id}/replace`.
 - `api/forms`: CRUD; `{id}/submissions`, `{id}/submissions/export.csv`.
 - `api/submissions`: список с фильтрами/пагинацией, `export.csv`, `PATCH {id}` (status/notes), `DELETE {id}`.
+- `api/backup` (авторизовано): `GET/POST content` — экспорт/импорт содержимого (JSON, полная замена); `GET/POST media` — экспорт/импорт медиа (ZIP, восстановление GridFS с сохранением id).
 - `api/media`: upload (authorized), `GET {id}` (публично, стрим), `{id}/meta`, list, delete.
 - `api/settings` (authorized) и `api/public/settings` (публично).
 - `api/public/pages`: `home`, `{slug}`, `preview/{id}` (authorized — превью черновика).
