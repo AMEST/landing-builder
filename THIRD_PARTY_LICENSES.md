@@ -1,6 +1,6 @@
 # Third-party dependencies and licenses
 
-The main project is distributed under the Unlicense (see [UNLICENSE](UNLICENSE)). This file lists the external dependencies and **runtime images** that are distributed under their own licenses. The exact license texts are in the official sources of each component; the list below is for reference only.
+The main project is distributed under the Unlicense (see [LICENSE](LICENSE)). This file lists the external dependencies and **runtime images** that are distributed under their own licenses. The exact license texts are in the official sources of each component; the list below is for reference only.
 
 ## Runtime images (Docker/podman)
 

@@ -4,7 +4,7 @@
 
 A self-hosted landing page builder: .NET 8 + MongoDB backend, a SPA admin panel (React + Vite), and public serving of published pages. Landing pages are built by dragging blocks in a web editor; the page block-tree is stored in MongoDB.
 
-Released into the public domain under the Unlicense — see [UNLICENSE](UNLICENSE).
+Released into the public domain under the Unlicense — see [LICENSE](LICENSE).
 
 ---
 
@@ -198,4 +198,4 @@ Mongo runs in a container, backend via `dotnet run` from `src/LandingBuilder.Api
 
 ## License
 
-The project is public domain (Unlicense) — [UNLICENSE](UNLICENSE). Details and motivation are in the file itself. Third-party packages and images are distributed under their own licenses — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+The project is public domain (Unlicense) — [LICENSE](LICENSE). Details and motivation are in the file itself. Third-party packages and images are distributed under their own licenses — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
