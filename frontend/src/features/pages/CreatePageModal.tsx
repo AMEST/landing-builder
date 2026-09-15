@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
 import type { PageSummary } from '../../shared/types';
+import { useT } from '../../i18n';
 
 export function CreatePageModal({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [title, setTitle] = useState('');
@@ -24,7 +26,7 @@ export function CreatePageModal({ onClose }: { onClose: () => void }) {
         className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-4 text-lg font-semibold">Новая страница</h3>
+        <h3 className="mb-4 text-lg font-semibold">{t('pages.createModal.title')}</h3>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -33,7 +35,7 @@ export function CreatePageModal({ onClose }: { onClose: () => void }) {
           className="space-y-4"
         >
           <div>
-            <label className="mb-1 block text-sm text-gray-600">Название</label>
+            <label className="mb-1 block text-sm text-gray-600">{t('pages.createModal.name')}</label>
             <input
               autoFocus
               value={title}
@@ -42,7 +44,7 @@ export function CreatePageModal({ onClose }: { onClose: () => void }) {
                 if (!slug) setSlug(slugify(e.target.value));
               }}
               className="w-full rounded border px-3 py-2 text-sm"
-              placeholder="Мой лендинг"
+              placeholder={t('pages.createModal.namePlaceholder')}
             />
           </div>
           <div>
@@ -53,21 +55,21 @@ export function CreatePageModal({ onClose }: { onClose: () => void }) {
               className="w-full rounded border px-3 py-2 font-mono text-sm"
               placeholder="my-landing"
             />
-            <p className="mt-1 text-xs text-gray-400">Только [a-z0-9-], 3–64 символа</p>
+            <p className="mt-1 text-xs text-gray-400">{t('pages.createModal.slugHint')}</p>
           </div>
           {mutation.isError && (
-            <p className="text-sm text-red-500">Не удалось создать страницу</p>
+            <p className="text-sm text-red-500">{t('pages.createModal.error')}</p>
           )}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className="rounded border px-4 py-2 text-sm hover:bg-gray-50">
-              Отмена
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={!title || !slug || mutation.isPending}
               className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {mutation.isPending ? 'Создание...' : 'Создать'}
+              {mutation.isPending ? t('pages.createModal.creating') : t('common.create')}
             </button>
           </div>
         </form>

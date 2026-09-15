@@ -5,10 +5,12 @@ import { api } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { Form, FormField } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
+import { useT } from '../../i18n';
 
 type Tab = 'general' | 'fields' | 'notifications' | 'antispam';
 
 export function FormEditor() {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const isNew = id === 'new';
   const navigate = useNavigate();
@@ -20,11 +22,11 @@ export function FormEditor() {
     enabled: !isNew && !!id,
   });
 
-  useAdminPageTitle(isNew ? 'Новая форма' : `Форма: ${form?.name ?? id}`);
+  useAdminPageTitle(isNew ? t('formEditor.title.new') : t('formEditor.title.edit', { name: form?.name ?? id ?? '' }));
 
   const [name, setName] = useState('');
-  const [submitLabel, setSubmitLabel] = useState('Отправить');
-  const [successMessage, setSuccessMessage] = useState('Спасибо! Мы свяжемся с вами.');
+  const [submitLabel, setSubmitLabel] = useState('Submit');
+  const [successMessage, setSuccessMessage] = useState('Thank you! We will contact you.');
   const [fields, setFields] = useState<FormField[]>([]);
   const [telegramEnabled, setTelegramEnabled] = useState(false);
   const [telegramChatId, setTelegramChatId] = useState('');
@@ -72,7 +74,7 @@ export function FormEditor() {
       void qc.invalidateQueries({ queryKey: ['forms'] });
       navigate(`/admin/forms/${f.id}`);
     },
-    onError: () => setError('Не удалось сохранить форму'),
+    onError: () => setError(t('formEditor.saveError')),
   });
 
   const save = () => {
@@ -82,11 +84,11 @@ export function FormEditor() {
 
   if (isLoading) return <FullPageLoader />;
 
-  const tabBtn = (t: Tab, label: string) => (
+  const tabBtn = (key: Tab, label: string) => (
     <button
-      key={t}
-      onClick={() => setTab(t)}
-      className={`rounded px-3 py-1 text-sm font-medium ${tab === t ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:bg-gray-100'}`}
+      key={key}
+      onClick={() => setTab(key)}
+      className={`rounded px-3 py-1 text-sm font-medium ${tab === key ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:bg-gray-100'}`}
     >
       {label}
     </button>
@@ -96,21 +98,21 @@ export function FormEditor() {
     <div className="max-w-2xl">
       <div className="mb-4 flex items-center gap-3">
         <button onClick={() => navigate('/admin/forms')} className="text-gray-500 hover:text-gray-700">←</button>
-        <h2 className="text-xl font-semibold">{isNew ? 'Новая форма' : `Форма: ${name}`}</h2>
+        <h2 className="text-xl font-semibold">{isNew ? t('formEditor.title.new') : t('formEditor.title.edit', { name })}</h2>
       </div>
 
       <div className="mb-4 flex gap-1 border-b pb-2">
-        {tabBtn('general', 'Общее')}
-        {tabBtn('fields', `Поля (${fields.length})`)}
-        {tabBtn('notifications', 'Уведомления')}
-        {tabBtn('antispam', 'Анти-спам')}
+        {tabBtn('general', t('formEditor.tab.general'))}
+        {tabBtn('fields', t('formEditor.tab.fields', { count: fields.length }))}
+        {tabBtn('notifications', t('formEditor.tab.notifications'))}
+        {tabBtn('antispam', t('formEditor.tab.antispam'))}
       </div>
 
       {tab === 'general' && (
         <div className="space-y-4">
-          <Input label="Название" value={name} onChange={setName} required />
-          <Input label="Текст кнопки" value={submitLabel} onChange={setSubmitLabel} />
-          <Input label="Сообщение после отправки" value={successMessage} onChange={setSuccessMessage} />
+          <Input label={t('formEditor.general.name')} value={name} onChange={setName} required />
+          <Input label={t('formEditor.general.submitLabel')} value={submitLabel} onChange={setSubmitLabel} />
+          <Input label={t('formEditor.general.successMessage')} value={successMessage} onChange={setSuccessMessage} />
         </div>
       )}
 
@@ -127,18 +129,18 @@ export function FormEditor() {
               onChange={(e) => setTelegramEnabled(e.target.checked)}
               className="h-4 w-4"
             />
-            <span className="text-sm">Telegram-уведомления</span>
+            <span className="text-sm">{t('formEditor.telegram.enabled')}</span>
           </label>
           {telegramEnabled && (
             <>
-              <Input label="Chat ID" value={telegramChatId} onChange={setTelegramChatId} />
+              <Input label={t('formEditor.telegram.chatId')} value={telegramChatId} onChange={setTelegramChatId} />
               <div>
-                <span className="mb-1 block text-sm text-gray-600">Шаблон</span>
+                <span className="mb-1 block text-sm text-gray-600">{t('formEditor.telegram.template')}</span>
                 <textarea
                   rows={4}
                   value={telegramTemplate}
                   onChange={(e) => setTelegramTemplate(e.target.value)}
-                  placeholder="Новая заявка: {name}\nEmail: {email}\n{...все поля}"
+                  placeholder={t('formEditor.telegram.templatePlaceholder')}
                   className="w-full rounded border p-2 font-mono text-sm"
                 />
               </div>
@@ -149,20 +151,20 @@ export function FormEditor() {
 
       {tab === 'antispam' && (
         <div className="space-y-4">
-          <Input label="Honeypot поле" value={honeypotField} onChange={setHoneypotField} />
-          <Input label="Мин. время отправки (мс)" value={String(minSubmitTimeMs)} onChange={(v) => setMinSubmitTimeMs(Number(v) || 2000)} />
+          <Input label={t('formEditor.antispam.honeypot')} value={honeypotField} onChange={setHoneypotField} />
+          <Input label={t('formEditor.antispam.minTime')} value={String(minSubmitTimeMs)} onChange={(v) => setMinSubmitTimeMs(Number(v) || 2000)} />
         </div>
       )}
 
       {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
       <div className="mt-6 flex justify-end gap-2">
-        <button onClick={() => navigate('/admin/forms')} className="rounded border px-4 py-2 text-sm hover:bg-gray-50">Отмена</button>
+        <button onClick={() => navigate('/admin/forms')} className="rounded border px-4 py-2 text-sm hover:bg-gray-50">{t('common.cancel')}</button>
         <button
           onClick={save}
           disabled={mutation.isPending || !name.trim()}
           className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {mutation.isPending ? 'Сохранение...' : 'Сохранить'}
+          {mutation.isPending ? t('common.saving') : t('common.save')}
         </button>
       </div>
     </div>
@@ -185,6 +187,7 @@ function Input({ label, value, onChange, required }: { label: string; value: str
 const FIELD_TYPES = ['text', 'email', 'phone', 'textarea', 'select', 'checkbox', 'number', 'date'] as const;
 
 function FieldsEditor({ fields, onChange }: { fields: FormField[]; onChange: (f: FormField[]) => void }) {
+  const t = useT();
   const update = (i: number, patch: Partial<FormField>) => {
     const next = fields.map((f, idx) => (idx === i ? { ...f, ...patch } : f));
     onChange(next);
@@ -215,38 +218,38 @@ function FieldsEditor({ fields, onChange }: { fields: FormField[]; onChange: (f:
             <span>{i + 1}</span>
             <button onClick={() => move(i, -1)} className="px-1 hover:text-gray-700">↑</button>
             <button onClick={() => move(i, 1)} className="px-1 hover:text-gray-700">↓</button>
-            <button onClick={() => remove(i)} className="ml-auto text-red-500 hover:underline">Удалить</button>
+            <button onClick={() => remove(i)} className="ml-auto text-red-500 hover:underline">{t('formEditor.field.delete')}</button>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">Key</span>
+              <span className="mb-1 block text-xs text-gray-500">{t('formEditor.field.key')}</span>
               <div className="flex gap-1">
                 <input className="flex-1 rounded border px-2 py-1 font-mono text-sm" value={field.key} onChange={(e) => update(i, { key: e.target.value })} />
-                <button onClick={() => autoKey(i)} className="rounded border px-2 text-xs hover:bg-gray-100" title="Сгенерировать из label">⟳</button>
+                <button onClick={() => autoKey(i)} className="rounded border px-2 text-xs hover:bg-gray-100" title={t('formEditor.field.autoKey')}>⟳</button>
               </div>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">Label</span>
+              <span className="mb-1 block text-xs text-gray-500">{t('formEditor.field.label')}</span>
               <input className="w-full rounded border px-2 py-1 text-sm" value={field.label} onChange={(e) => update(i, { label: e.target.value })} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">Тип</span>
+              <span className="mb-1 block text-xs text-gray-500">{t('formEditor.field.type')}</span>
               <select className="w-full rounded border px-2 py-1 text-sm" value={field.type} onChange={(e) => update(i, { type: e.target.value as FormField['type'] })}>
-                {FIELD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                {FIELD_TYPES.map((tp) => <option key={tp} value={tp}>{tp}</option>)}
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">Placeholder</span>
+              <span className="mb-1 block text-xs text-gray-500">{t('formEditor.field.placeholder')}</span>
               <input className="w-full rounded border px-2 py-1 text-sm" value={field.placeholder ?? ''} onChange={(e) => update(i, { placeholder: e.target.value })} />
             </label>
           </div>
           <label className="mt-2 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={field.required} onChange={(e) => update(i, { required: e.target.checked })} className="h-4 w-4" />
-            Обязательное
+            {t('formEditor.field.required')}
           </label>
           {field.type === 'select' && (
             <div className="mt-2">
-              <span className="mb-1 block text-xs text-gray-500">Варианты (через запятую)</span>
+              <span className="mb-1 block text-xs text-gray-500">{t('formEditor.field.options')}</span>
               <input
                 className="w-full rounded border px-2 py-1 text-sm"
                 value={(field.options ?? []).join(', ')}
@@ -257,7 +260,7 @@ function FieldsEditor({ fields, onChange }: { fields: FormField[]; onChange: (f:
         </div>
       ))}
       <button onClick={add} className="rounded border border-dashed px-3 py-2 text-sm text-gray-500 hover:bg-gray-50">
-        + Добавить поле
+        {t('formEditor.field.add')}
       </button>
     </div>
   );

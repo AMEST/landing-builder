@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
+import { useT } from '../../i18n';
 
 export function RichTextEditor({
   value,
@@ -12,6 +13,7 @@ export function RichTextEditor({
   onChange: (html: string) => void;
   placeholder?: string;
 }) {
+  const t = useT();
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkHref, setLinkHref] = useState('');
   const [rawMode, setRawMode] = useState(false);
@@ -104,24 +106,24 @@ export function RichTextEditor({
       <div className="flex flex-wrap items-center gap-0.5 rounded border border-gray-200 bg-gray-50 p-1">
         {!rawMode && (
           <>
-            {btn(editor.isActive('bold'), 'Жирный', () => editor.chain().focus().toggleBold().run(), 'B')}
-            {btn(editor.isActive('italic'), 'Курсив', () => editor.chain().focus().toggleItalic().run(), 'I')}
-            {btn(editor.isActive('strike'), 'Зачёркнутый', () => editor.chain().focus().toggleStrike().run(), 'S')}
-            {btn(editor.isActive('link'), 'Ссылка', openLinkPanel, 'Ссылка')}
+            {btn(editor.isActive('bold'), t('richtext.bold'), () => editor.chain().focus().toggleBold().run(), 'B')}
+            {btn(editor.isActive('italic'), t('richtext.italic'), () => editor.chain().focus().toggleItalic().run(), 'I')}
+            {btn(editor.isActive('strike'), t('richtext.strike'), () => editor.chain().focus().toggleStrike().run(), 'S')}
+            {btn(editor.isActive('link'), t('richtext.link'), openLinkPanel, t('richtext.link'))}
             <span className="mx-1 h-4 w-px bg-gray-300" />
-            {btn(editor.isActive('heading', { level: 2 }), 'Заголовок H2', () => editor.chain().focus().toggleHeading({ level: 2 }).run(), 'H2')}
-            {btn(editor.isActive('heading', { level: 3 }), 'Заголовок H3', () => editor.chain().focus().toggleHeading({ level: 3 }).run(), 'H3')}
+            {btn(editor.isActive('heading', { level: 2 }), t('richtext.h2'), () => editor.chain().focus().toggleHeading({ level: 2 }).run(), 'H2')}
+            {btn(editor.isActive('heading', { level: 3 }), t('richtext.h3'), () => editor.chain().focus().toggleHeading({ level: 3 }).run(), 'H3')}
             <span className="mx-1 h-4 w-px bg-gray-300" />
-            {btn(editor.isActive('bulletList'), 'Список', () => editor.chain().focus().toggleBulletList().run(), '•')}
-            {btn(editor.isActive('orderedList'), 'Нумерованный список', () => editor.chain().focus().toggleOrderedList().run(), '1.')}
-            {btn(editor.isActive('blockquote'), 'Цитата', () => editor.chain().focus().toggleBlockquote().run(), '"')}
-            {btn(editor.isActive('codeBlock'), 'Код', () => editor.chain().focus().toggleCodeBlock().run(), '</>')}
+            {btn(editor.isActive('bulletList'), t('richtext.bulletList'), () => editor.chain().focus().toggleBulletList().run(), '•')}
+            {btn(editor.isActive('orderedList'), t('richtext.orderedList'), () => editor.chain().focus().toggleOrderedList().run(), '1.')}
+            {btn(editor.isActive('blockquote'), t('richtext.blockquote'), () => editor.chain().focus().toggleBlockquote().run(), '"')}
+            {btn(editor.isActive('codeBlock'), t('richtext.code'), () => editor.chain().focus().toggleCodeBlock().run(), '</>')}
             <span className="mx-1 h-4 w-px bg-gray-300" />
-            {btn(true, 'Очистить формат', () => editor.chain().focus().unsetAllMarks().clearNodes().run(), '×')}
+            {btn(true, t('richtext.clearFormat'), () => editor.chain().focus().unsetAllMarks().clearNodes().run(), '×')}
             <span className="mx-1 h-4 w-px bg-gray-300" />
           </>
         )}
-        {btn(rawMode, rawMode ? 'Выйти из HTML' : 'HTML-режим', toggleRawMode, 'HTML')}
+        {btn(rawMode, rawMode ? t('richtext.exitHtml') : t('richtext.htmlMode'), toggleRawMode, 'HTML')}
       </div>
 
       {!rawMode && linkOpen && (
@@ -129,7 +131,7 @@ export function RichTextEditor({
           <input
             type="text"
             className="w-full rounded border p-1.5 text-sm"
-            placeholder="https://..."
+            placeholder={t('richtext.linkPlaceholder')}
             value={linkHref}
             onChange={(e) => setLinkHref(e.target.value)}
             onKeyDown={(e) => {
@@ -145,7 +147,7 @@ export function RichTextEditor({
               onClick={applyLink}
               className="rounded bg-blue-600 px-2 py-1 text-xs font-semibold text-white hover:bg-blue-700"
             >
-              Применить
+              {t('richtext.apply')}
             </button>
             {editor.isActive('link') && (
               <button
@@ -153,7 +155,7 @@ export function RichTextEditor({
                 onClick={removeLink}
                 className="rounded px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
               >
-                Убрать ссылку
+                {t('richtext.removeLink')}
               </button>
             )}
           </div>

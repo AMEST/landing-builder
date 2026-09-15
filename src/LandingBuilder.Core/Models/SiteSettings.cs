@@ -26,6 +26,10 @@ public class SiteSettings
     [BsonIgnoreIfNull]
     public string? OgImage { get; set; }
 
+    [BsonElement("language")]
+    [BsonIgnoreIfNull]
+    public string? Language { get; set; }
+
     [BsonElement("updatedAt")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

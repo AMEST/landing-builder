@@ -1,4 +1,5 @@
 import type { BlockRenderProps } from '../../shared/blocks/types';
+import { useT } from '../../i18n';
 
 const variantClass: Record<string, string> = {
   primary: 'bg-blue-600 text-white hover:bg-blue-700',
@@ -13,7 +14,8 @@ const sizeClass: Record<string, string> = {
 };
 
 export function ButtonRenderer({ props }: BlockRenderProps) {
-  const label = String(props.label ?? 'Кнопка');
+  const t = useT();
+  const label = String(props.label ?? t('buttonRenderer.defaultLabel'));
   const href = String(props.href ?? '#');
   const variant = variantClass[String(props.variant ?? 'primary')] ?? variantClass.primary;
   const size = sizeClass[String(props.size ?? 'md')] ?? sizeClass.md;

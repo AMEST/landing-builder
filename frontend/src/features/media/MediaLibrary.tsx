@@ -4,15 +4,17 @@ import { api } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { MediaFile } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
+import { useT } from '../../i18n';
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} Б`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+function formatSize(bytes: number, t: ReturnType<typeof useT>): string {
+  if (bytes < 1024) return `${bytes} ${t('media.size.bytes')}`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ${t('media.size.kb')}`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} ${t('media.size.mb')}`;
 }
 
 export function MediaLibrary() {
-  useAdminPageTitle('Медиатека');
+  const t = useT();
+  useAdminPageTitle(t('media.title'));
   const queryClient = useQueryClient();
   const [error, setError] = useState('');
 
@@ -24,13 +26,13 @@ export function MediaLibrary() {
   const upload = useMutation({
     mutationFn: (file: File) => api.upload<MediaFile>('/media', file),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['media'] }),
-    onError: () => setError('Не удалось загрузить файл'),
+    onError: () => setError(t('media.uploadError')),
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/media/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['media'] }),
-    onError: () => setError('Не удалось удалить файл'),
+    onError: () => setError(t('media.deleteError')),
   });
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
@@ -52,9 +54,9 @@ export function MediaLibrary() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold">Медиатека</h2>
+        <h2 className="text-xl font-semibold">{t('media.title')}</h2>
         <label className="cursor-pointer rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">
-          + Загрузить
+          {t('media.upload')}
           <input type="file" className="hidden" onChange={handleFile} />
         </label>
       </div>
@@ -62,7 +64,7 @@ export function MediaLibrary() {
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
 
       {!files?.length ? (
-        <p className="text-sm text-gray-500">Пока нет файлов. Загрузите первую картинку.</p>
+        <p className="text-sm text-gray-500">{t('media.empty')}</p>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {files.map((file) => (
@@ -76,21 +78,21 @@ export function MediaLibrary() {
               </div>
               <div className="p-2 text-xs">
                 <p className="truncate font-medium" title={file.originalName}>{file.originalName}</p>
-                <p className="text-gray-500">{formatSize(file.size)}</p>
+                <p className="text-gray-500">{formatSize(file.size, t)}</p>
                 <div className="mt-2 flex gap-1">
                   <button
                     onClick={() => copyUrl(file.url)}
                     className="flex-1 rounded bg-gray-100 py-1 hover:bg-gray-200"
-                    title="Скопировать URL"
+                    title={t('media.copyUrl')}
                   >
                     URL
                   </button>
                   <button
                     onClick={() => remove.mutate(file.id)}
                     className="flex-1 rounded bg-red-50 py-1 text-red-600 hover:bg-red-100"
-                    title="Удалить"
+                    title={t('media.delete')}
                   >
-                    Удалить
+                    {t('media.delete')}
                   </button>
                 </div>
               </div>

@@ -1,4 +1,5 @@
 import type { BlockRenderProps } from '../../shared/blocks/types';
+import { useT } from '../../i18n';
 
 const alignClass: Record<string, string> = {
   left: 'text-left',
@@ -7,7 +8,8 @@ const alignClass: Record<string, string> = {
 };
 
 export function HeadingRenderer({ props }: BlockRenderProps) {
-  const text = String(props.text ?? 'Заголовок');
+  const t = useT();
+  const text = String(props.text ?? t('headingRenderer.defaultLabel'));
   const level = Number(props.level ?? 2);
   const align = alignClass[String(props.align ?? 'left')] ?? 'text-left';
   const textStyle = { color: String(props.color ?? '#000000') };

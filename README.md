@@ -65,7 +65,7 @@ podman-compose up -d
 | `Mongo__ConnectionString` | Подключение к MongoDB | `mongodb://localhost:27017` |
 | `Mongo__DatabaseName` | Имя БД | берётся из connection string |
 | `Session__TtlDays` | Срок жизни cookie-сессии (1..90) | `7` |
-| `Security__IframeAllowedHosts` | Разрешённые хосты для iframe-блоков (через запятую) | пусто |
+| `Security__AllowUnsafeHtml` | Разрешить произвольный HTML/CSS/JS в html-блоках без санитайзинга (выполнение JS на фронте) | `false` |
 | `Media__MaxSizeMb` | Макс. размер файла при загрузке (1..100) | `10` |
 | `Media__AllowedMime` | Разрешённые MIME-типы (через запятую) | пусто |
 | `Telegram__BotToken` | Токен бота Telegram для уведомлений форм | пусто |

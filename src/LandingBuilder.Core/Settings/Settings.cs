@@ -16,7 +16,8 @@ public class AuthCookieOptions
 public class SecurityOptions
 {
     public const string SectionName = "Security";
-    public string[] IframeAllowedHosts { get; set; } = Array.Empty<string>();
+    /// <summary>Разрешить произвольный HTML/CSS/JS в html-блоках без санитайзинга на фронте.</summary>
+    public bool AllowUnsafeHtml { get; set; }
 }
 
 public class MediaOptions

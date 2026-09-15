@@ -1,12 +1,14 @@
 import type { BlockEditorProps } from '../../shared/blocks/types';
+import { useT } from '../../i18n';
 
 export function HeadingEditor({ block, onChange }: BlockEditorProps) {
+  const t = useT();
   const props = block.props;
 
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className="text-sm">Текст</span>
+        <span className="text-sm">{t('headingEditor.text')}</span>
         <input
           className="mt-1 w-full rounded border p-2 text-sm"
           value={String(props.text ?? '')}
@@ -14,7 +16,7 @@ export function HeadingEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Уровень</span>
+        <span className="text-sm">{t('headingEditor.level')}</span>
         <select
           className="mt-1 w-full rounded border p-2 text-sm"
           value={Number(props.level ?? 2)}
@@ -26,7 +28,7 @@ export function HeadingEditor({ block, onChange }: BlockEditorProps) {
         </select>
       </label>
       <label className="block">
-        <span className="text-sm">Цвет текста</span>
+        <span className="text-sm">{t('headingEditor.color')}</span>
         <input
           type="color"
           className="mt-1 h-8 w-16 rounded border"
@@ -35,15 +37,15 @@ export function HeadingEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Выравнивание</span>
+        <span className="text-sm">{t('headingEditor.align')}</span>
         <select
           className="mt-1 w-full rounded border p-2 text-sm"
           value={String(props.align ?? 'left')}
           onChange={(e) => onChange({ ...props, align: e.target.value })}
         >
-          <option value="left">Слева</option>
-          <option value="center">По центру</option>
-          <option value="right">Справа</option>
+          <option value="left">{t('blockEditor.align.left')}</option>
+          <option value="center">{t('blockEditor.align.center')}</option>
+          <option value="right">{t('blockEditor.align.right')}</option>
         </select>
       </label>
     </div>

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { BlockRenderProps } from '../../shared/blocks/types';
+import { useT } from '../../i18n';
 
 export function SliderRenderer({ props }: BlockRenderProps) {
+  const t = useT();
   const images = Array.isArray(props.images) ? (props.images as string[]) : [];
   const autoplay = Boolean(props.autoplay);
   const interval = Number(props.interval ?? 5000);
@@ -13,13 +15,13 @@ export function SliderRenderer({ props }: BlockRenderProps) {
     return () => clearInterval(timer);
   }, [autoplay, interval, images.length]);
 
-  if (images.length === 0) return <div className="py-8 text-center text-sm text-gray-400">Слайдер пуст</div>;
+  if (images.length === 0) return <div className="py-8 text-center text-sm text-gray-400">{t('sliderRenderer.empty')}</div>;
 
   return (
     <div className="relative overflow-hidden rounded-lg">
       <img
         src={images[index]}
-        alt={`Слайд ${index + 1}`}
+        alt={t('sliderRenderer.slide', { count: index + 1 })}
         className="w-full object-cover"
         loading="lazy"
       />
@@ -30,7 +32,7 @@ export function SliderRenderer({ props }: BlockRenderProps) {
               key={i}
               onClick={() => setIndex(i)}
               className={`h-2 w-2 rounded-full ${i === index ? 'bg-white' : 'bg-white/50'}`}
-              aria-label={`Слайд ${i + 1}`}
+              aria-label={t('sliderRenderer.slide', { count: i + 1 })}
             />
           ))}
         </div>

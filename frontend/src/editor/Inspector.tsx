@@ -2,13 +2,15 @@ import type { Block } from '../shared/types';
 import { getBlockDefinition } from '../shared/blocks/registry';
 import { CustomStyleEditor } from '../features/customization/CustomStyleEditor';
 import { useEditor } from './store';
+import { useT, blockLabel } from '../i18n';
 
 export function Inspector() {
+  const t = useT();
   const { tree, selectedId, updateBlock, removeBlock } = useEditor();
   if (!tree || !selectedId) {
     return (
       <aside className="w-72 shrink-0 border-l bg-gray-50 p-4">
-        <p className="text-sm text-gray-400">Выберите блок, чтобы настроить его.</p>
+        <p className="text-sm text-gray-400">{t('inspector.selectBlock')}</p>
       </aside>
     );
   }
@@ -17,7 +19,7 @@ export function Inspector() {
   if (!block) {
     return (
       <aside className="w-72 shrink-0 border-l bg-gray-50 p-4">
-        <p className="text-sm text-gray-400">Блок не найден.</p>
+        <p className="text-sm text-gray-400">{t('inspector.blockNotFound')}</p>
       </aside>
     );
   }
@@ -28,12 +30,12 @@ export function Inspector() {
   return (
     <aside className="w-72 shrink-0 overflow-y-auto border-l bg-gray-50 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-600">{def?.label ?? block.type}</h3>
+        <h3 className="text-sm font-semibold text-gray-600">{def ? blockLabel(t, def.type, def.label) : block.type}</h3>
         <button
           onClick={() => removeBlock(block.id)}
           className="rounded bg-red-50 px-2 py-1 text-xs text-red-600 hover:bg-red-100"
         >
-          Удалить
+          {t('common.delete')}
         </button>
       </div>
       {Editor ? (
@@ -43,7 +45,7 @@ export function Inspector() {
         </>
       ) : (
         <>
-          <p className="text-sm text-gray-400">У блока нет настроек.</p>
+          <p className="text-sm text-gray-400">{t('inspector.noSettings')}</p>
           <CustomStyleEditor props={block.props} onChange={(props) => updateBlock(block.id, props)} />
         </>
       )}

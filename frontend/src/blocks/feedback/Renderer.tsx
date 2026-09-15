@@ -3,14 +3,16 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import type { BlockRenderProps } from '../../shared/blocks/types';
 import { api } from '../../shared/api';
 import type { FormField, PublicForm } from '../../shared/types';
+import { useT } from '../../i18n';
 
 type Status = 'idle' | 'submitting' | 'success' | 'error';
 
 export const HONEYPOT_FIELD = 'website';
 
 export function FeedbackRenderer({ props }: BlockRenderProps) {
+  const t = useT();
   const formId = (props.formId as string | null) ?? null;
-  const title = String(props.title ?? 'Оставьте заявку');
+  const title = String(props.title ?? t('feedbackRenderer.defaultTitle'));
   const layout = String(props.layout ?? 'stack');
 
   const [openedAt] = useState(() => Date.now());
@@ -42,7 +44,7 @@ export function FeedbackRenderer({ props }: BlockRenderProps) {
     onSuccess: () => setStatus('success'),
     onError: () => {
       setStatus('error');
-      setError('Не удалось отправить. Попробуйте позже.');
+      setError(t('feedbackRenderer.notSent'));
     },
   });
 
@@ -62,12 +64,12 @@ export function FeedbackRenderer({ props }: BlockRenderProps) {
       const value = values[field.key] ?? '';
       if (field.required && !value.trim()) {
         setStatus('error');
-        setError(`Поле «${field.label}» обязательно`);
+        setError(t('feedbackRenderer.requiredField', { label: field.label }));
         return;
       }
       if (field.type === 'email' && value && !value.includes('@')) {
         setStatus('error');
-        setError(`Некорректный email в поле «${field.label}»`);
+        setError(t('feedbackRenderer.invalidEmail', { label: field.label }));
         return;
       }
     }
@@ -79,17 +81,17 @@ export function FeedbackRenderer({ props }: BlockRenderProps) {
   if (!formId) {
     return (
       <div className="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
-        Блок обратной связи: выберите форму в настройках блока
+        {t('feedbackRenderer.selectForm')}
       </div>
     );
   }
 
-  if (isLoading) return <div className="py-8 text-center text-sm text-gray-400">Загрузка формы...</div>;
+  if (isLoading) return <div className="py-8 text-center text-sm text-gray-400">{t('feedbackRenderer.loadingForm')}</div>;
 
   if (!form) {
     return (
       <div className="rounded-lg border border-dashed border-red-300 p-6 text-center text-sm text-red-500">
-        Форма не найдена
+        {t('feedbackRenderer.formNotFound')}
       </div>
     );
   }
@@ -114,7 +116,7 @@ export function FeedbackRenderer({ props }: BlockRenderProps) {
       case 'select':
         return (
           <select {...common}>
-            <option value="">Выберите...</option>
+            <option value="">{t('feedbackRenderer.select')}</option>
             {field.options?.map((opt) => (
               <option key={opt} value={opt}>{opt}</option>
             ))}
@@ -151,7 +153,7 @@ export function FeedbackRenderer({ props }: BlockRenderProps) {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="hidden" aria-hidden="true">
           <label>
-            Не заполняйте это поле
+            {t('feedbackRenderer.honeypotLabel')}
             <input name={HONEYPOT_FIELD} value={honeypot} onChange={(e) => setHoneypot(e.target.value)} autoComplete="off" tabIndex={-1} />
           </label>
         </div>
@@ -172,7 +174,7 @@ export function FeedbackRenderer({ props }: BlockRenderProps) {
           disabled={status === 'submitting'}
           className="rounded bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {status === 'submitting' ? 'Отправка...' : form.submitLabel}
+          {status === 'submitting' ? t('feedbackRenderer.submitting') : form.submitLabel}
         </button>
       </form>
     </div>

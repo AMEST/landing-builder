@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/store';
 import { ApiError } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
+import { useT } from '../../i18n';
 
 export function LoginPage() {
-  useAdminPageTitle('Вход');
+  const t = useT();
+  useAdminPageTitle(t('login.title'));
   const { user, status, login } = useAuth();
   const navigate = useNavigate();
   const [loginValue, setLogin] = useState('');
@@ -28,7 +30,7 @@ export function LoginPage() {
       navigate('/admin', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) setError(err.message);
-      else setError('Ошибка сети');
+      else setError(t('login.networkError'));
     } finally {
       setLoading(false);
     }
@@ -37,9 +39,9 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
       <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-lg bg-white p-8 shadow">
-        <h1 className="text-center text-xl font-semibold">Вход в панель</h1>
+        <h1 className="text-center text-xl font-semibold">{t('login.heading')}</h1>
         <div>
-          <label className="mb-1 block text-sm font-medium">Логин</label>
+          <label className="mb-1 block text-sm font-medium">{t('login.login')}</label>
           <input
             className="w-full rounded border px-3 py-2 text-sm"
             value={loginValue}
@@ -49,7 +51,7 @@ export function LoginPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium">Пароль</label>
+          <label className="mb-1 block text-sm font-medium">{t('login.password')}</label>
           <input
             type="password"
             className="w-full rounded border px-3 py-2 text-sm"
@@ -64,7 +66,7 @@ export function LoginPage() {
           disabled={loading}
           className="w-full rounded bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {loading ? 'Вход...' : 'Войти'}
+          {loading ? t('login.submitting') : t('login.submit')}
         </button>
       </form>
     </div>

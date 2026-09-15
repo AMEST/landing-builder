@@ -1,6 +1,8 @@
 import type { BlockEditorProps } from '../../shared/blocks/types';
+import { useT } from '../../i18n';
 
 export function TableEditor({ block, onChange }: BlockEditorProps) {
+  const t = useT();
   const props = block.props;
   const rows = Array.isArray(props.rows) ? (props.rows as string[][]) : [[]];
 
@@ -16,7 +18,7 @@ export function TableEditor({ block, onChange }: BlockEditorProps) {
 
   return (
     <div className="space-y-3">
-      <span className="text-sm">Содержимое таблицы</span>
+      <span className="text-sm">{t('tableEditor.content')}</span>
       <div className="space-y-1">
         {rows.map((row, r) => (
           <div key={r} className="flex gap-1">
@@ -33,10 +35,10 @@ export function TableEditor({ block, onChange }: BlockEditorProps) {
       </div>
       <div className="flex gap-2">
         <button type="button" className="rounded bg-gray-100 px-3 py-1.5 text-xs hover:bg-gray-200" onClick={addRow}>
-          + Строка
+          {t('tableEditor.addRow')}
         </button>
         <button type="button" className="rounded bg-gray-100 px-3 py-1.5 text-xs hover:bg-gray-200" onClick={addCol}>
-          + Колонка
+          {t('tableEditor.addCol')}
         </button>
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -45,7 +47,7 @@ export function TableEditor({ block, onChange }: BlockEditorProps) {
           checked={Boolean(props.header)}
           onChange={(e) => onChange({ ...props, header: e.target.checked })}
         />
-        Первая строка — шапка
+        {t('tableEditor.headerRow')}
       </label>
       <label className="flex items-center gap-2 text-sm">
         <input
@@ -53,7 +55,7 @@ export function TableEditor({ block, onChange }: BlockEditorProps) {
           checked={Boolean(props.border)}
           onChange={(e) => onChange({ ...props, border: e.target.checked })}
         />
-        Границы
+        {t('tableEditor.borders')}
       </label>
     </div>
   );

@@ -1,5 +1,7 @@
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
 
+import { t } from '../i18n';
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -22,7 +24,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   });
 
   if (!res.ok) {
-    let message = `Ошибка ${res.status}`;
+    let message = t('errors.httpStatus', { status: res.status });
     let code: string | undefined;
     try {
       const body = await res.json();

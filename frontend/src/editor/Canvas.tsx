@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Block } from '../shared/types';
 import { getBlockDefinition } from '../shared/blocks/registry';
 import { useEditor } from './store';
+import { useT, blockLabel } from '../i18n';
 
 const DROP_PREFIX = 'drop:';
 const DROP_TOP = 'drop:top:';
@@ -143,6 +144,7 @@ function NodeEditor({ block, depth }: { block: Block; depth: number }) {
 }
 
 function ContainerBody({ block, depth }: { block: Block; depth: number }) {
+  const t = useT();
   const { selectedId, select } = useEditor();
   const { setNodeRef, isOver } = useDroppable({ id: `${DROP_PREFIX}${block.id}` });
   const { setNodeRef: setTopRef, isOver: isTopOver } = useDroppable({ id: `${DROP_TOP}${block.id}` });
@@ -160,18 +162,18 @@ function ContainerBody({ block, depth }: { block: Block; depth: number }) {
         onClick={(e) => e.stopPropagation()}
         className={`mb-1 -mt-1 flex h-3 items-center justify-center rounded border border-dashed text-[10px] leading-none transition-colors ${isTopOver ? 'border-blue-500 bg-blue-100 text-blue-600' : 'border-transparent text-transparent hover:border-gray-400 hover:text-gray-400'}`}
       >
-        ⇧ в нулевой индекс
+        {t('canvas.toTop')}
       </div>
       <div className="mb-1 flex items-center justify-between text-[11px] text-gray-400">
         <span className="font-mono font-semibold uppercase">{block.type}</span>
-        <span className="text-gray-300">{childrenIds.length ? `${childrenIds.length} бл.` : 'пусто'}</span>
+        <span className="text-gray-300">{childrenIds.length ? t('canvas.blockCount', { count: childrenIds.length }) : t('canvas.empty')}</span>
       </div>
       {block.children?.map((child) => (
         <NodeEditor key={child.id} block={child} depth={depth + 1} />
       ))}
       {!childrenIds.length && (
         <div className="rounded border-2 border-dashed border-gray-300 py-6 text-center text-xs text-gray-400">
-          Перетащите сюда блок или добавьте из палитры
+          {t('canvas.dropHint')}
         </div>
       )}
       <div
@@ -179,7 +181,7 @@ function ContainerBody({ block, depth }: { block: Block; depth: number }) {
         onClick={(e) => e.stopPropagation()}
         className={`mt-1 flex h-3 items-center justify-center rounded border border-dashed text-[10px] leading-none transition-colors ${isBottomOver ? 'border-blue-500 bg-blue-100 text-blue-600' : 'border-transparent text-transparent hover:border-gray-400 hover:text-gray-400'}`}
       >
-        ⇩ в конец
+        {t('canvas.toBottom')}
       </div>
     </div>
   );
@@ -196,6 +198,7 @@ function BlockFrame({
   canLift?: boolean;
 }) {
   const { selectedId, select, removeBlock, liftBlock, moveUp, moveDown } = useEditor();
+  const t = useT();
   const selected = block.id === selectedId;
 
   return (
@@ -210,10 +213,10 @@ function BlockFrame({
         className={`absolute -top-2.5 right-1 z-10 flex cursor-grab items-center gap-1 rounded border bg-white px-1.5 py-0.5 text-[10px] text-gray-600 shadow-sm ${selected ? 'visible' : 'invisible group-hover:visible'}`}
       >
         <span className="font-semibold">{block.type}</span>
-        {isContainerBlock && <span className="text-gray-300">контейнер</span>}
+        {isContainerBlock && <span className="text-gray-300">{t('canvas.container')}</span>}
         {canLift && (
           <button
-            title="На уровень выше"
+            title={t('canvas.liftTooltip')}
             onClick={(e) => { e.stopPropagation(); liftBlock(block.id); }}
             onPointerDown={(e) => e.stopPropagation()}
             className="px-1 text-gray-500 hover:bg-gray-100"
@@ -223,7 +226,7 @@ function BlockFrame({
         )}
         <span className="text-gray-300">|</span>
         <button
-          title="Выше по списку"
+          title={t('canvas.moveUpTooltip')}
           onClick={(e) => { e.stopPropagation(); moveUp(block.id); }}
           onPointerDown={(e) => e.stopPropagation()}
           className="px-1 text-gray-500 hover:bg-gray-100"
@@ -231,7 +234,7 @@ function BlockFrame({
           ↑
         </button>
         <button
-          title="Ниже по списку"
+          title={t('canvas.moveDownTooltip')}
           onClick={(e) => { e.stopPropagation(); moveDown(block.id); }}
           onPointerDown={(e) => e.stopPropagation()}
           className="px-1 text-gray-500 hover:bg-gray-100"
@@ -239,7 +242,7 @@ function BlockFrame({
           ↓
         </button>
         <button
-          title="Удалить"
+          title={t('canvas.deleteTooltip')}
           onClick={() => removeBlock(block.id)}
           onPointerDown={(e) => e.stopPropagation()}
           className="ml-1 px-1 text-red-500 hover:bg-red-50"
@@ -253,9 +256,10 @@ function BlockFrame({
 }
 
 function LeafPreview({ block }: { block: Block }) {
+  const t = useT();
   const def = getBlockDefinition(block.type);
   const Renderer = def?.render;
-  if (!Renderer) return <div className="text-xs text-red-400">Неизвестный блок: {block.type}</div>;
+  if (!Renderer) return <div className="text-xs text-red-400">{t('canvas.unknownBlock', { type: block.type })}</div>;
   return (
     <div className="pointer-events-none cursor-pointer">
       <Renderer props={block.props} />
@@ -264,11 +268,12 @@ function LeafPreview({ block }: { block: Block }) {
 }
 
 function SortablePreview({ block }: { block: Block }) {
+  const t = useT();
   const def = getBlockDefinition(block.type);
   return (
     <div className="rounded-md border border-blue-400 bg-white/90 p-2 shadow-lg">
       <div className="text-[11px] font-mono font-semibold uppercase text-blue-600">{block.type}</div>
-      <div className="text-xs text-gray-500">{def?.label ?? 'Неизвестный блок'}</div>
+      <div className="text-xs text-gray-500">{def ? blockLabel(t, def.type, def.label) : t('canvas.unknownBlock', { type: block.type })}</div>
     </div>
   );
 }

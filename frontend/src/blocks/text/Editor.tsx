@@ -1,7 +1,9 @@
 import type { BlockEditorProps } from '../../shared/blocks/types';
 import { RichTextEditor } from '../../shared/ui/RichTextEditor';
+import { useT } from '../../i18n';
 
 export function TextEditor({ block, onChange }: BlockEditorProps) {
+  const t = useT();
   const props = block.props;
   const html = String(props.html ?? '');
   const align = String(props.align ?? 'left');
@@ -9,11 +11,11 @@ export function TextEditor({ block, onChange }: BlockEditorProps) {
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className="mb-1 block text-sm">Содержимое</span>
+        <span className="mb-1 block text-sm">{t('textEditor.content')}</span>
         <RichTextEditor value={html} onChange={(value) => onChange({ ...props, html: value })} />
       </label>
       <label className="block">
-        <span className="text-sm">Размер H2 (px)</span>
+        <span className="text-sm">{t('textEditor.h2Size')}</span>
         <input
           type="number"
           min={8}
@@ -24,7 +26,7 @@ export function TextEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Размер H3 (px)</span>
+        <span className="text-sm">{t('textEditor.h3Size')}</span>
         <input
           type="number"
           min={8}
@@ -35,7 +37,7 @@ export function TextEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Размер обычного текста (px)</span>
+        <span className="text-sm">{t('textEditor.bodySize')}</span>
         <input
           type="number"
           min={8}
@@ -46,7 +48,7 @@ export function TextEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Цвет текста</span>
+        <span className="text-sm">{t('textEditor.color')}</span>
         <input
           type="color"
           className="mt-1 h-8 w-16 rounded border"
@@ -55,15 +57,15 @@ export function TextEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Выравнивание</span>
+        <span className="text-sm">{t('textEditor.align')}</span>
         <select
           className="mt-1 w-full rounded border p-2 text-sm"
           value={align}
           onChange={(e) => onChange({ ...props, align: e.target.value })}
         >
-          <option value="left">Слева</option>
-          <option value="center">По центру</option>
-          <option value="right">Справа</option>
+          <option value="left">{t('blockEditor.align.left')}</option>
+          <option value="center">{t('blockEditor.align.center')}</option>
+          <option value="right">{t('blockEditor.align.right')}</option>
         </select>
       </label>
     </div>

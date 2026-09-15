@@ -9,8 +9,10 @@ import { useEditor } from './store';
 import { EditorCanvas } from './Canvas';
 import { Sidebar } from './Sidebar';
 import { Inspector } from './Inspector';
+import { useT } from '../i18n';
 
 export function EditorPage() {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const loadedFor = useRef<string | null>(null);
 
@@ -20,7 +22,7 @@ export function EditorPage() {
     retry: false,
   });
 
-  useAdminPageTitle(page ? `Редактор: ${page.title}` : 'Редактор');
+  useAdminPageTitle(page ? t('editor.title', { title: page.title }) : t('editor.titleShort'));
 
   useEffect(() => {
     if (page && loadedFor.current !== page.id) {
@@ -33,8 +35,8 @@ export function EditorPage() {
   if (isError || !page) {
     return (
       <div className="p-8 text-center">
-        <p className="text-red-500">Страница не найдена</p>
-        <Link to="/admin" className="mt-2 inline-block text-sm text-blue-600 hover:underline">Назад к списку</Link>
+        <p className="text-red-500">{t('editor.notFound')}</p>
+        <Link to="/admin" className="mt-2 inline-block text-sm text-blue-600 hover:underline">{t('editor.backToList')}</Link>
       </div>
     );
   }
@@ -95,13 +97,14 @@ function CanvasHost() {
 }
 
 function Toolbar() {
+  const t = useT();
   const { pageId, title, slug, status, saving, dirty, setMeta, undo, redo } = useEditor();
 
   const statusLabel =
-    saving === 'saving' ? 'Сохранение...'
-    : saving === 'saved' ? 'Сохранено'
-    : saving === 'error' ? 'Ошибка сохранения'
-    : dirty ? 'Не сохранено'
+    saving === 'saving' ? t('editor.status.saving')
+    : saving === 'saved' ? t('editor.status.saved')
+    : saving === 'error' ? t('editor.status.error')
+    : dirty ? t('editor.status.unsaved')
     : '';
 
   const publish = async () => {
@@ -134,18 +137,18 @@ function Toolbar() {
       </span>
       <span className="text-xs text-gray-400">{statusLabel}</span>
       <div className="ml-auto flex items-center gap-2">
-        <button onClick={undo} className="rounded border px-2 py-1 text-xs hover:bg-gray-50" title="Ctrl+Z">↩</button>
-        <button onClick={redo} className="rounded border px-2 py-1 text-xs hover:bg-gray-50" title="Ctrl+Shift+Z">↪</button>
-        <button onClick={saveNow} className="rounded border px-3 py-1 text-xs hover:bg-gray-50">Сохранить</button>
+        <button onClick={undo} className="rounded border px-2 py-1 text-xs hover:bg-gray-50" title={t('editor.undoTitle')}>↩</button>
+        <button onClick={redo} className="rounded border px-2 py-1 text-xs hover:bg-gray-50" title={t('editor.redoTitle')}>↪</button>
+        <button onClick={saveNow} className="rounded border px-3 py-1 text-xs hover:bg-gray-50">{t('common.save')}</button>
         {status !== 'published' && (
           <a
             href={`/preview/${pageId}`}
             target="_blank"
             rel="noreferrer"
             className="rounded border px-3 py-1 text-xs hover:bg-gray-50"
-            title="Превью черновика"
+            title={t('editor.openPreviewTitle')}
           >
-            Просмотр
+            {t('editor.preview')}
           </a>
         )}
         <a
@@ -153,13 +156,13 @@ function Toolbar() {
           target="_blank"
           rel="noreferrer"
           className="rounded border px-3 py-1 text-xs hover:bg-gray-50"
-          title="Открыть опубликованную страницу"
+          title={t('editor.openPublishedTitle')}
         >
-          Открыть
+          {t('editor.open')}
         </a>
         {status !== 'published' && (
           <button onClick={publish} className="rounded bg-green-600 px-3 py-1 text-xs text-white hover:bg-green-700">
-            Опубликовать
+            {t('editor.publish')}
           </button>
         )}
       </div>

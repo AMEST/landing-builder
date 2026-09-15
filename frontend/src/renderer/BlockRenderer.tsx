@@ -1,11 +1,13 @@
 import type { Block } from '../shared/types';
 import { getBlockDefinition } from '../shared/blocks/registry';
 import { CustomStyled } from '../shared/ui/CustomStyled';
+import { useT } from '../i18n';
 
 function UnknownBlock({ type }: { type: string }) {
+  const t = useT();
   return (
     <div className="border border-dashed border-red-400 p-4 text-sm text-red-500">
-      Неизвестный блок: {type}
+      {t('canvas.unknownBlock', { type })}
     </div>
   );
 }

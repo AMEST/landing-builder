@@ -100,7 +100,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAuthService, AuthService>();
         services.AddSingleton<RateLimiter>();
         services.AddHostedService<RateLimiterCleanupService>();
-        services.AddSingleton<IframeHostValidator>();
         services.AddHttpClient<TelegramNotifier>();
         services.AddScoped<SuperadminSeeder>();
 

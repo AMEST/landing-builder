@@ -1,6 +1,8 @@
 import type { BlockEditorProps } from '../../shared/blocks/types';
+import { useT } from '../../i18n';
 
 export function SliderEditor({ block, onChange }: BlockEditorProps) {
+  const t = useT();
   const props = block.props;
   const images = Array.isArray(props.images) ? (props.images as string[]) : [];
 
@@ -8,7 +10,7 @@ export function SliderEditor({ block, onChange }: BlockEditorProps) {
 
   return (
     <div className="space-y-3">
-      <span className="text-sm">Изображения (URL, по одному в строке)</span>
+      <span className="text-sm">{t('sliderEditor.imagesHint')}</span>
       <textarea
         className="mt-1 w-full rounded border p-2 font-mono text-sm"
         rows={6}
@@ -21,10 +23,10 @@ export function SliderEditor({ block, onChange }: BlockEditorProps) {
           checked={Boolean(props.autoplay)}
           onChange={(e) => onChange({ ...props, autoplay: e.target.checked })}
         />
-        Автопрокрутка
+        {t('sliderEditor.autoplay')}
       </label>
       <label className="block">
-        <span className="text-sm">Интервал (мс)</span>
+        <span className="text-sm">{t('sliderEditor.interval')}</span>
         <input
           type="number"
           className="mt-1 w-full rounded border p-2 text-sm"

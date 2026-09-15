@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
 import type { MediaFile } from '../../shared/types';
+import { useT } from '../../i18n';
 
 interface Props {
   onClose: () => void;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function MediaPickerModal({ onClose, onSelect }: Props) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [error, setError] = useState('');
 
@@ -20,7 +22,7 @@ export function MediaPickerModal({ onClose, onSelect }: Props) {
   const upload = useMutation({
     mutationFn: (file: File) => api.upload<MediaFile>('/media', file),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['media'] }),
-    onError: () => setError('Не удалось загрузить файл'),
+    onError: () => setError(t('media.uploadError')),
   });
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
@@ -36,9 +38,9 @@ export function MediaPickerModal({ onClose, onSelect }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Медиатека</h3>
+          <h3 className="text-lg font-semibold">{t('mediaPicker.title')}</h3>
           <label className="cursor-pointer rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700">
-            + Загрузить
+            {t('mediaPicker.upload')}
             <input type="file" className="hidden" onChange={handleFile} />
           </label>
         </div>
@@ -63,7 +65,7 @@ export function MediaPickerModal({ onClose, onSelect }: Props) {
               )}
             </button>
           ))}
-          {!files?.length && <p className="col-span-3 py-6 text-center text-sm text-gray-500">Пусто</p>}
+          {!files?.length && <p className="col-span-3 py-6 text-center text-sm text-gray-500">{t('mediaPicker.empty')}</p>}
         </div>
       </div>
     </div>

@@ -135,6 +135,7 @@ export interface SiteSettings {
   customCss?: string | null;
   metaDescription?: string | null;
   ogImage?: string | null;
+  language?: string | null;
   updatedAt?: string | null;
 }
 
@@ -142,6 +143,8 @@ export interface PublicSiteSettings {
   siteTitle?: string | null;
   favicon?: string | null;
   customCss?: string | null;
+  language?: string | null;
+  allowUnsafeHtml?: boolean;
 }
 
 export interface ChangePasswordRequest {

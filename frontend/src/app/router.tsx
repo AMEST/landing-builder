@@ -13,6 +13,7 @@ import { SubmissionsTable } from '../features/submissions/SubmissionsTable';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { ChangePasswordPage } from '../pages/Admin/ChangePasswordPage';
 import { RequireAuth } from './RequireAuth';
+import { t } from '../i18n';
 
 export const router = createBrowserRouter([
   {
@@ -58,7 +59,7 @@ export const router = createBrowserRouter([
       { path: 'media', element: <MediaLibrary /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'change-password', element: <ChangePasswordPage /> },
-      { path: '*', element: <div>Раздел в разработке</div> },
+      { path: '*', element: <div>{t('nav.inDevelopment')}</div> },
     ],
   },
 ]);

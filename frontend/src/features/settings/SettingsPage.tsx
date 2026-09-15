@@ -6,9 +6,11 @@ import type { BackupSummary, SiteSettings } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 import { MediaPickerModal } from '../media/MediaPickerModal';
 import { usePublicSettings, PUBLIC_SETTINGS_KEY } from './useSiteSettings';
+import { useT, languages } from '../../i18n';
 
 export function SettingsPage() {
-  useAdminPageTitle('Настройки');
+  const t = useT();
+  useAdminPageTitle(t('settings.title'));
   const { data, isLoading } = useQuery({
     queryKey: ['settings'],
     queryFn: () => api.get<SiteSettings>('/settings'),
@@ -30,7 +32,7 @@ export function SettingsPage() {
   const [backupErr, setBackupErr] = useState('');
 
   const importContent = async (file: File) => {
-    if (!window.confirm('Восстановление содержимого ЗАМЕНИТ существующие страницы, формы и заявки. Продолжить?')) {
+    if (!window.confirm(t('settings.confirmContent'))) {
       if (contentInputRef.current) contentInputRef.current.value = '';
       return;
     }
@@ -39,7 +41,7 @@ export function SettingsPage() {
     setBackupErr('');
     try {
       const summary = await api.upload<BackupSummary>('/backup/content', file);
-      setBackupMsg(`Контент восстановлен: страниц ${summary.pages}, форм ${summary.forms}, заявок ${summary.submissions}`);
+      setBackupMsg(t('settings.restoredContent', { pages: summary.pages, forms: summary.forms, submissions: summary.submissions }));
       queryClient.invalidateQueries({ queryKey: ['pages'] });
       queryClient.invalidateQueries({ queryKey: ['forms'] });
       queryClient.invalidateQueries({ queryKey: ['submissions'] });
@@ -47,7 +49,7 @@ export function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: PUBLIC_SETTINGS_KEY });
       void refetchPublic();
     } catch (err) {
-      setBackupErr(err instanceof ApiError ? err.message : 'Ошибка восстановления');
+      setBackupErr(err instanceof ApiError ? err.message : t('settings.restoreError'));
     } finally {
       setBusy(null);
       if (contentInputRef.current) contentInputRef.current.value = '';
@@ -55,7 +57,7 @@ export function SettingsPage() {
   };
 
   const importMedia = async (file: File) => {
-    if (!window.confirm('Восстановление медиа ЗАМЕНИТ все файлы в библиотеке. Продолжить?')) {
+    if (!window.confirm(t('settings.confirmMedia'))) {
       if (mediaInputRef.current) mediaInputRef.current.value = '';
       return;
     }
@@ -64,10 +66,10 @@ export function SettingsPage() {
     setBackupErr('');
     try {
       const summary = await api.upload<BackupSummary>('/backup/media', file);
-      setBackupMsg(`Медиа восстановлено: файлов ${summary.mediaFiles}`);
+      setBackupMsg(t('settings.restoredMedia', { files: summary.mediaFiles }));
       queryClient.invalidateQueries({ queryKey: ['media'] });
     } catch (err) {
-      setBackupErr(err instanceof ApiError ? err.message : 'Ошибка восстановления');
+      setBackupErr(err instanceof ApiError ? err.message : t('settings.restoreError'));
     } finally {
       setBusy(null);
       if (mediaInputRef.current) mediaInputRef.current.value = '';
@@ -82,7 +84,7 @@ export function SettingsPage() {
       queryClient.setQueryData(['settings'], saved);
       refetchPublic();
     },
-    onError: (err: unknown) => setError(err instanceof ApiError ? err.message : 'Ошибка сохранения'),
+    onError: (err: unknown) => setError(err instanceof ApiError ? err.message : t('settings.saveError')),
   });
 
   if (isLoading) return <FullPageLoader />;
@@ -94,24 +96,37 @@ export function SettingsPage() {
 
   return (
     <div className="max-w-2xl">
-      <h2 className="mb-1 text-xl font-semibold">Настройки сайта</h2>
-      <p className="mb-4 text-sm text-gray-500">
-        Изменения в title, description и og:image попадают в выдаваемый index.html в течение ~5 минут
-        (серверный кеш). Остальные настройки применяются сразу.
-      </p>
+      <h2 className="mb-1 text-xl font-semibold">{t('settings.title')}</h2>
+      <p className="mb-4 text-sm text-gray-500">{t('settings.subtitle')}</p>
 
       <label className="mb-4 block">
-        <span className="text-sm">Название сайта</span>
+        <span className="text-sm">{t('settings.siteTitle')}</span>
         <input
           className="mt-1 w-full rounded border p-2 text-sm"
           value={form.siteTitle ?? ''}
           onChange={(e) => setForm({ ...form, siteTitle: e.target.value })}
-          placeholder="Лендинг-конструктор"
+          placeholder={t('settings.siteTitlePlaceholder')}
         />
       </label>
 
+      <label className="mb-4 block">
+        <span className="text-sm">{t('settings.language')}</span>
+        <select
+          className="mt-1 w-full rounded border p-2 text-sm"
+          value={form.language ?? ''}
+          onChange={(e) => setForm({ ...form, language: e.target.value || null })}
+        >
+          <option value="" disabled>—</option>
+          {languages.map((lang) => (
+            <option key={lang} value={lang}>
+              {lang}
+            </option>
+          ))}
+        </select>
+      </label>
+
       <div className="mb-4">
-        <span className="text-sm">Favicon</span>
+        <span className="text-sm">{t('settings.favicon')}</span>
         <div className="mt-1 flex items-center gap-3">
           {form.favicon && (
             <img src={form.favicon} alt="" className="h-8 w-8 rounded border object-contain" />
@@ -120,32 +135,32 @@ export function SettingsPage() {
             onClick={() => setPickerTarget('favicon')}
             className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
           >
-            {form.favicon ? 'Заменить' : 'Выбрать'}
+            {form.favicon ? t('settings.replace') : t('settings.choose')}
           </button>
           {form.favicon && (
             <button
               onClick={() => setForm({ ...form, favicon: null })}
               className="text-sm text-red-600 hover:underline"
             >
-              Убрать
+              {t('settings.remove')}
             </button>
           )}
         </div>
       </div>
 
       <label className="mb-4 block">
-        <span className="text-sm">Мета-описание (description)</span>
+        <span className="text-sm">{t('settings.metaDescription')}</span>
         <textarea
           className="mt-1 w-full rounded border p-2 text-sm"
           rows={2}
           value={form.metaDescription ?? ''}
           onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
-          placeholder="Краткое описание сайта для поисковиков"
+          placeholder={t('settings.metaDescriptionPlaceholder')}
         />
       </label>
 
       <div className="mb-4">
-        <span className="text-sm">Картинка для соцсетей (og:image)</span>
+        <span className="text-sm">{t('settings.ogImage')}</span>
         <div className="mt-1 flex items-center gap-3">
           {form.ogImage && (
             <img src={form.ogImage} alt="" className="h-12 w-20 rounded border object-cover" />
@@ -154,61 +169,58 @@ export function SettingsPage() {
             onClick={() => setPickerTarget('ogImage')}
             className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
           >
-            {form.ogImage ? 'Заменить' : 'Выбрать'}
+            {form.ogImage ? t('settings.replace') : t('settings.choose')}
           </button>
           {form.ogImage && (
             <button
               onClick={() => setForm({ ...form, ogImage: null })}
               className="text-sm text-red-600 hover:underline"
             >
-              Убрать
+              {t('settings.remove')}
             </button>
           )}
         </div>
       </div>
 
       <label className="block">
-        <span className="text-sm">Глобальный CSS</span>
+        <span className="text-sm">{t('settings.globalCss')}</span>
         <textarea
           className="mt-1 w-full rounded border p-2 font-mono text-xs"
           rows={8}
           value={form.customCss ?? ''}
           onChange={(e) => setForm({ ...form, customCss: e.target.value })}
-          placeholder="Например: body { font-family: sans-serif; }"
+          placeholder={t('settings.globalCssPlaceholder')}
         />
       </label>
 
       <div className="mt-8 border-t pt-6">
-        <h3 className="text-lg font-semibold">Резервная копия</h3>
-        <p className="mb-3 text-sm text-gray-500">
-          Экспорт создаёт полную копию данных сайта. Импорт производит полную замену
-          (страницы, формы, заявки, медиа).
-        </p>
+        <h3 className="text-lg font-semibold">{t('settings.backup')}</h3>
+        <p className="mb-3 text-sm text-gray-500">{t('settings.backupHint')}</p>
 
-        <span className="text-sm font-medium">Экспорт</span>
+        <span className="text-sm font-medium">{t('settings.exportTitle')}</span>
         <div className="mt-2 flex flex-wrap gap-3">
           <a
             href="/api/backup/content"
             className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
           >
-            Скачать содержимое (.json)
+            {t('settings.exportContent')}
           </a>
           <a
             href="/api/backup/media"
             className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
           >
-            Скачать медиа (.zip)
+            {t('settings.exportMedia')}
           </a>
         </div>
 
-        <span className="mt-4 block text-sm font-medium">Восстановление</span>
+        <span className="mt-4 block text-sm font-medium">{t('settings.restoreTitle')}</span>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button
             onClick={() => contentInputRef.current?.click()}
             disabled={busy === 'content'}
             className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-50"
           >
-            {busy === 'content' ? 'Импорт контента…' : 'Восстановить содержимое…'}
+            {busy === 'content' ? t('settings.importingContent') : t('settings.importContent')}
           </button>
           <input
             ref={contentInputRef}
@@ -226,7 +238,7 @@ export function SettingsPage() {
             disabled={busy === 'media'}
             className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-50"
           >
-            {busy === 'media' ? 'Импорт медиа…' : 'Восстановить медиа…'}
+            {busy === 'media' ? t('settings.importingMedia') : t('settings.importMedia')}
           </button>
           <input
             ref={mediaInputRef}
@@ -252,7 +264,7 @@ export function SettingsPage() {
           disabled={save.isPending}
           className="rounded bg-blue-600 px-5 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {save.isPending ? 'Сохранение...' : 'Сохранить'}
+          {save.isPending ? t('common.saving') : t('common.save')}
         </button>
       </div>
 

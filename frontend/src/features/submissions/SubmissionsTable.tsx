@@ -4,9 +4,11 @@ import { api } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { Form, FormField, PagedSubmissions, Submission } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
+import { useT } from '../../i18n';
 
 export function SubmissionsTable() {
-  useAdminPageTitle('Заявки');
+  const t = useT();
+  useAdminPageTitle(t('submissions.title'));
   const [formId, setFormId] = useState<string>('');
   const [status, setStatus] = useState<string>('');
   const [page, setPage] = useState(1);
@@ -33,30 +35,30 @@ export function SubmissionsTable() {
 
   return (
     <div>
-      <h2 className="mb-4 text-xl font-semibold">Заявки</h2>
+      <h2 className="mb-4 text-xl font-semibold">{t('submissions.title')}</h2>
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div>
-          <span className="mb-1 block text-xs text-gray-500">Форма</span>
+          <span className="mb-1 block text-xs text-gray-500">{t('submissions.filterForm')}</span>
           <select
             className="rounded border px-2 py-1 text-sm"
             value={formId}
             onChange={(e) => { setFormId(e.target.value); setPage(1); }}
           >
-            <option value="">Все</option>
+            <option value="">{t('submissions.all')}</option>
             {forms?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
         </div>
         <div>
-          <span className="mb-1 block text-xs text-gray-500">Статус</span>
+          <span className="mb-1 block text-xs text-gray-500">{t('submissions.filterStatus')}</span>
           <select
             className="rounded border px-2 py-1 text-sm"
             value={status}
             onChange={(e) => { setStatus(e.target.value); setPage(1); }}
           >
-            <option value="">Все</option>
-            <option value="new">Новые</option>
-            <option value="processed">Обработанные</option>
-            <option value="spam">Спам</option>
+            <option value="">{t('submissions.all')}</option>
+            <option value="new">{t('submissions.status.new')}</option>
+            <option value="processed">{t('submissions.status.processed')}</option>
+            <option value="spam">{t('submissions.status.spam')}</option>
           </select>
         </div>
         <a
@@ -65,7 +67,7 @@ export function SubmissionsTable() {
           rel="noopener noreferrer"
           className="rounded border px-3 py-1 text-sm hover:bg-gray-50"
         >
-          CSV-экспорт
+          {t('submissions.csv')}
         </a>
       </div>
 
@@ -74,10 +76,10 @@ export function SubmissionsTable() {
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 text-gray-600">
               <tr>
-                <th className="px-3 py-2">Дата</th>
+                <th className="px-3 py-2">{t('submissions.colDate')}</th>
                 {columns.map((c) => <th key={c.key} className="px-3 py-2">{c.label}</th>)}
-                <th className="px-3 py-2">Статус</th>
-                <th className="px-3 py-2">Заметка</th>
+                <th className="px-3 py-2">{t('submissions.colStatus')}</th>
+                <th className="px-3 py-2">{t('submissions.colNotes')}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -86,7 +88,7 @@ export function SubmissionsTable() {
                 <SubmissionRow key={sub.id} sub={sub} columns={columns} />
               ))}
               {!paged?.items.length && (
-                <tr><td colSpan={100} className="px-4 py-8 text-center text-gray-400">Нет заявок</td></tr>
+                <tr><td colSpan={100} className="px-4 py-8 text-center text-gray-400">{t('submissions.empty')}</td></tr>
               )}
             </tbody>
           </table>
@@ -95,9 +97,9 @@ export function SubmissionsTable() {
 
       {paged && paged.total > pageSize && (
         <div className="mt-4 flex items-center justify-center gap-2">
-          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="rounded border px-3 py-1 text-sm disabled:opacity-40">← Назад</button>
+          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="rounded border px-3 py-1 text-sm disabled:opacity-40">{t('submissions.prev')}</button>
           <span className="text-sm text-gray-500">{page} / {totalPages}</span>
-          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="rounded border px-3 py-1 text-sm disabled:opacity-40">Далее →</button>
+          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="rounded border px-3 py-1 text-sm disabled:opacity-40">{t('submissions.next')}</button>
         </div>
       )}
     </div>

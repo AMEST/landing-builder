@@ -3,9 +3,11 @@ import { useMutation } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { ChangePasswordRequest } from '../../shared/types';
+import { useT } from '../../i18n';
 
 export function ChangePasswordPage() {
-  useAdminPageTitle('Смена пароля');
+  const t = useT();
+  useAdminPageTitle(t('changePassword.title'));
   const [form, setForm] = useState<ChangePasswordRequest>({ currentPassword: '', newPassword: '' });
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
@@ -21,11 +23,11 @@ export function ChangePasswordPage() {
     },
     onError: (err: unknown) => {
       setSaved(false);
-      const message = err instanceof ApiError ? err.message : 'Ошибка смены пароля';
+      const message = err instanceof ApiError ? err.message : t('changePassword.errorGeneric');
       setError(err instanceof ApiError && err.code === 'wrong_password'
-        ? 'Текущий пароль указан неверно'
+        ? t('changePassword.errorWrong')
         : err instanceof ApiError && err.code === 'weak_password'
-          ? 'Новый пароль должен быть не короче 8 символов'
+          ? t('changePassword.errorWeak')
           : message);
     },
   });
@@ -34,7 +36,7 @@ export function ChangePasswordPage() {
     setError('');
     setSaved(false);
     if (form.newPassword !== confirm) {
-      setError('Пароли не совпадают');
+      setError(t('changePassword.mismatch'));
       return;
     }
     change.mutate();
@@ -42,10 +44,10 @@ export function ChangePasswordPage() {
 
   return (
     <div className="max-w-md">
-      <h2 className="mb-4 text-xl font-semibold">Смена пароля</h2>
+      <h2 className="mb-4 text-xl font-semibold">{t('changePassword.title')}</h2>
 
       <label className="mb-4 block">
-        <span className="text-sm">Текущий пароль</span>
+        <span className="text-sm">{t('changePassword.current')}</span>
         <input
           type="password"
           className="mt-1 w-full rounded border p-2 text-sm"
@@ -55,7 +57,7 @@ export function ChangePasswordPage() {
       </label>
 
       <label className="mb-4 block">
-        <span className="text-sm">Новый пароль (минимум 8 символов)</span>
+        <span className="text-sm">{t('changePassword.new')}</span>
         <input
           type="password"
           className="mt-1 w-full rounded border p-2 text-sm"
@@ -65,7 +67,7 @@ export function ChangePasswordPage() {
       </label>
 
       <label className="mb-4 block">
-        <span className="text-sm">Повторите новый пароль</span>
+        <span className="text-sm">{t('changePassword.confirm')}</span>
         <input
           type="password"
           className="mt-1 w-full rounded border p-2 text-sm"
@@ -75,14 +77,14 @@ export function ChangePasswordPage() {
       </label>
 
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
-      {saved && <p className="mb-3 text-sm text-green-600">Пароль изменён</p>}
+      {saved && <p className="mb-3 text-sm text-green-600">{t('changePassword.success')}</p>}
 
       <button
         onClick={submit}
         disabled={change.isPending}
         className="rounded bg-blue-600 px-5 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
       >
-        {change.isPending ? 'Сохранение...' : 'Сменить пароль'}
+        {change.isPending ? t('common.saving') : t('changePassword.submit')}
       </button>
     </div>
   );

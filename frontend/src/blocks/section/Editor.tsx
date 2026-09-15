@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BlockEditorProps } from '../../shared/blocks/types';
 import { MediaPickerModal } from '../../features/media/MediaPickerModal';
+import { useT } from '../../i18n';
 
 function DimensionField({
   label, value, unit, units, onValueChange, onUnitChange,
@@ -38,6 +39,7 @@ function DimensionField({
 }
 
 export function SectionEditor({ block, onChange }: BlockEditorProps) {
+  const t = useT();
   const props = block.props;
   const [pickerOpen, setPickerOpen] = useState(false);
   const backgroundImage = String(props.backgroundImage ?? '');
@@ -45,44 +47,44 @@ export function SectionEditor({ block, onChange }: BlockEditorProps) {
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className="text-sm">Отступ по вертикали</span>
+        <span className="text-sm">{t('sectionEditor.paddingY')}</span>
         <select
           className="mt-1 w-full rounded border p-2 text-sm"
           value={String(props.padding ?? 'md')}
           onChange={(e) => onChange({ ...props, padding: e.target.value })}
         >
-          <option value="none">Без отступа</option>
-          <option value="sm">Малый</option>
-          <option value="md">Средний</option>
-          <option value="lg">Большой</option>
+          <option value="none">{t('sectionEditor.padding.none')}</option>
+          <option value="sm">{t('sectionEditor.padding.sm')}</option>
+          <option value="md">{t('sectionEditor.padding.md')}</option>
+          <option value="lg">{t('sectionEditor.padding.lg')}</option>
         </select>
       </label>
       <label className="block">
-        <span className="text-sm">Отступ по горизонтали</span>
+        <span className="text-sm">{t('sectionEditor.paddingX')}</span>
         <select
           className="mt-1 w-full rounded border p-2 text-sm"
           value={String(props.horizontalPadding ?? 'sm')}
           onChange={(e) => onChange({ ...props, horizontalPadding: e.target.value })}
         >
-          <option value="none">Без отступа</option>
-          <option value="sm">Малый</option>
-          <option value="md">Средний</option>
-          <option value="lg">Большой</option>
+          <option value="none">{t('sectionEditor.padding.none')}</option>
+          <option value="sm">{t('sectionEditor.padding.sm')}</option>
+          <option value="md">{t('sectionEditor.padding.md')}</option>
+          <option value="lg">{t('sectionEditor.padding.lg')}</option>
         </select>
       </label>
       <label className="block">
-        <span className="text-sm">Центрирование контента</span>
+        <span className="text-sm">{t('sectionEditor.centerContent')}</span>
         <select
           className="mt-1 w-full rounded border p-2 text-sm"
           value={String(props.contentAlign ?? 'stretch')}
           onChange={(e) => onChange({ ...props, contentAlign: e.target.value })}
         >
-          <option value="stretch">Растянуть (обычное)</option>
-          <option value="center">По центру</option>
+          <option value="stretch">{t('sectionEditor.align.stretch')}</option>
+          <option value="center">{t('sectionEditor.align.center')}</option>
         </select>
       </label>
       <label className="block">
-        <span className="text-sm">Фон (HEX)</span>
+        <span className="text-sm">{t('sectionEditor.background')}</span>
         <input
           type="color"
           className="mt-1 h-8 w-16 rounded border"
@@ -92,7 +94,7 @@ export function SectionEditor({ block, onChange }: BlockEditorProps) {
       </label>
 
       <div>
-        <span className="text-sm">Фоновое изображение</span>
+        <span className="text-sm">{t('sectionEditor.bgImage')}</span>
         <div className="mt-1 flex gap-2">
           <input
             className="w-full rounded border p-2 text-sm"
@@ -105,7 +107,7 @@ export function SectionEditor({ block, onChange }: BlockEditorProps) {
             onClick={() => setPickerOpen(true)}
             className="shrink-0 rounded bg-gray-100 px-3 py-2 text-sm hover:bg-gray-200"
           >
-            Выбрать
+            {t('sectionEditor.choose')}
           </button>
         </div>
         {backgroundImage && (
@@ -118,20 +120,20 @@ export function SectionEditor({ block, onChange }: BlockEditorProps) {
       </div>
       {backgroundImage && (
         <label className="block">
-          <span className="text-sm">Масштабирование фона</span>
+          <span className="text-sm">{t('sectionEditor.bgSize')}</span>
           <select
             className="mt-1 w-full rounded border p-2 text-sm"
             value={String(props.backgroundSize ?? 'cover')}
             onChange={(e) => onChange({ ...props, backgroundSize: e.target.value })}
           >
-            <option value="cover">Заполнить (cover)</option>
-            <option value="contain">Вписать (contain)</option>
+            <option value="cover">{t('sectionEditor.bgSize.cover')}</option>
+            <option value="contain">{t('sectionEditor.bgSize.contain')}</option>
           </select>
         </label>
       )}
 
       <DimensionField
-        label="Ширина секции"
+        label={t('sectionEditor.width')}
         value={String(props.width ?? '100')}
         unit={String(props.widthUnit ?? '%')}
         units={['px', '%', 'vw']}
@@ -139,7 +141,7 @@ export function SectionEditor({ block, onChange }: BlockEditorProps) {
         onUnitChange={(v) => onChange({ ...props, widthUnit: v })}
       />
       <DimensionField
-        label="Высота (мин.)"
+        label={t('sectionEditor.minHeight')}
         value={String(props.height ?? '')}
         unit={String(props.heightUnit ?? 'px')}
         units={['px', '%', 'vh']}
@@ -148,7 +150,7 @@ export function SectionEditor({ block, onChange }: BlockEditorProps) {
       />
 
       <label className="block">
-        <span className="text-sm">Макс. ширина контента (px)</span>
+        <span className="text-sm">{t('sectionEditor.maxWidth')}</span>
         <input
           type="number"
           className="mt-1 w-full rounded border p-2 text-sm"

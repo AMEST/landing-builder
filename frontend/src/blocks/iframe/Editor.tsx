@@ -1,12 +1,14 @@
 import type { BlockEditorProps } from '../../shared/blocks/types';
+import { useT } from '../../i18n';
 
 export function IframeEditor({ block, onChange }: BlockEditorProps) {
+  const t = useT();
   const props = block.props;
 
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className="text-sm">src</span>
+        <span className="text-sm">{t('iframeEditor.src')}</span>
         <input
           className="mt-1 w-full rounded border p-2 text-sm"
           value={String(props.src ?? '')}
@@ -14,7 +16,7 @@ export function IframeEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Высота (px)</span>
+        <span className="text-sm">{t('iframeEditor.height')}</span>
         <input
           type="number"
           className="mt-1 w-full rounded border p-2 text-sm"
@@ -28,7 +30,7 @@ export function IframeEditor({ block, onChange }: BlockEditorProps) {
           checked={Boolean(props.allowFullscreen)}
           onChange={(e) => onChange({ ...props, allowFullscreen: e.target.checked })}
         />
-        Полноэкранный режим
+        {t('iframeEditor.fullscreen')}
       </label>
     </div>
   );

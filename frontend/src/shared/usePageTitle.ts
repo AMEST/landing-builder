@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { usePublicSettings } from '../features/settings/useSiteSettings';
+import { t } from '../i18n';
 
 export function usePublicPageTitle(pageTitle?: string | null) {
   const { data: settings } = usePublicSettings();
@@ -10,7 +11,7 @@ export function usePublicPageTitle(pageTitle?: string | null) {
     const sameAsSite = !!left && !!siteTitle && left.toLowerCase() === siteTitle.toLowerCase();
     document.title = left && siteTitle && !sameAsSite
       ? `${left} - ${siteTitle}`
-      : left || siteTitle || 'Лендинг';
+      : left || siteTitle || t('titleFallback');
   }, [pageTitle, siteTitle]);
 }
 

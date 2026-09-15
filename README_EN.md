@@ -65,7 +65,7 @@ After startup:
 | `Mongo__ConnectionString` | MongoDB connection string | `mongodb://localhost:27017` |
 | `Mongo__DatabaseName` | Database name | taken from connection string |
 | `Session__TtlDays` | Session cookie lifetime (1..90) | `7` |
-| `Security__IframeAllowedHosts` | Allowed hosts for iframe blocks (comma-separated) | empty |
+| `Security__AllowUnsafeHtml` | Allow arbitrary HTML/CSS/JS in html blocks without sanitization (JS execution on the frontend) | `false` |
 | `Media__MaxSizeMb` | Max upload size in MB (1..100) | `10` |
 | `Media__AllowedMime` | Allowed MIME types (comma-separated) | empty |
 | `Telegram__BotToken` | Telegram bot token for form notifications | empty |

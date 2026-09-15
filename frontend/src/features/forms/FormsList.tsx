@@ -4,10 +4,12 @@ import { api } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
 import type { Form } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
+import { useT } from '../../i18n';
 
 export function FormsList() {
+  const t = useT();
   const qc = useQueryClient();
-  useAdminPageTitle('Формы');
+  useAdminPageTitle(t('forms.title'));
   const { data: forms, isLoading } = useQuery({
     queryKey: ['forms'],
     queryFn: () => api.get<Form[]>('/forms'),
@@ -23,21 +25,21 @@ export function FormsList() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold">Формы</h2>
+        <h2 className="text-xl font-semibold">{t('forms.title')}</h2>
         <Link
           to="/admin/forms/new"
           className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
         >
-          + Создать
+          {t('forms.create')}
         </Link>
       </div>
       <div className="overflow-hidden rounded-lg border">
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-gray-600">
             <tr>
-              <th className="px-4 py-2">Название</th>
-              <th className="px-4 py-2">Полей</th>
-              <th className="px-4 py-2">Создана</th>
+              <th className="px-4 py-2">{t('forms.colName')}</th>
+              <th className="px-4 py-2">{t('forms.colFields')}</th>
+              <th className="px-4 py-2">{t('forms.colCreated')}</th>
               <th className="px-4 py-2" />
             </tr>
           </thead>
@@ -55,17 +57,17 @@ export function FormsList() {
                 </td>
                 <td className="px-4 py-2 text-right">
                   <button
-                    onClick={() => { if (confirm(`Удалить форму «${form.name}»?`)) remove.mutate(form.id); }}
+                    onClick={() => { if (confirm(t('forms.confirmDelete', { name: form.name }))) remove.mutate(form.id); }}
                     className="text-red-500 hover:underline disabled:opacity-50"
                     disabled={remove.isPending}
                   >
-                    Удалить
+                    {t('forms.delete')}
                   </button>
                 </td>
               </tr>
             ))}
             {!forms?.length && (
-              <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-400">Форм пока нет</td></tr>
+              <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-400">{t('forms.empty')}</td></tr>
             )}
           </tbody>
         </table>

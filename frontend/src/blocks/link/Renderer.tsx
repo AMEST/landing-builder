@@ -1,4 +1,5 @@
 import type { BlockRenderProps } from '../../shared/blocks/types';
+import { useT } from '../../i18n';
 
 const alignClass: Record<string, string> = {
   left: 'text-left',
@@ -7,7 +8,8 @@ const alignClass: Record<string, string> = {
 };
 
 export function LinkRenderer({ props }: BlockRenderProps) {
-  const label = String(props.label ?? 'Ссылка');
+  const t = useT();
+  const label = String(props.label ?? t('linkRenderer.defaultLabel'));
   const href = String(props.href ?? '#');
   const target = String(props.target ?? '_self');
   const align = alignClass[String(props.align ?? 'left')] ?? 'text-left';

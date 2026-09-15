@@ -4,9 +4,11 @@ import { BlockRenderer } from '../renderer/BlockRenderer';
 import { api, ApiError } from '../shared/api';
 import { useAdminPageTitle } from '../shared/usePageTitle';
 import type { Page } from '../shared/types';
+import { useT } from '../i18n';
 
 export function PreviewPage() {
   const { id = '' } = useParams();
+  const t = useT();
 
   const { data: page, isLoading, error } = useQuery({
     queryKey: ['public-page-preview', id],
@@ -14,12 +16,12 @@ export function PreviewPage() {
     retry: false,
   });
 
-  useAdminPageTitle(page ? `Просмотр: ${page.title}` : 'Просмотр');
+  useAdminPageTitle(page ? t('preview.title', { title: page.title }) : t('preview.title'));
 
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-gray-400">
-        Загрузка превью...
+        {t('preview.loading')}
       </div>
     );
   }
@@ -28,11 +30,11 @@ export function PreviewPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center text-center">
         <h1 className="text-3xl font-bold text-gray-800">
-          {error.status === 401 ? 'Требуется вход' : 'Не найдено'}
+          {error.status === 401 ? t('preview.authRequired') : t('preview.notFound')}
         </h1>
         <p className="mt-2 text-gray-500">{error.message}</p>
         <Link to="/admin" className="mt-4 text-sm text-blue-600 hover:underline">
-          Вернуться в панель
+          {t('preview.backToAdmin')}
         </Link>
       </div>
     );
@@ -43,9 +45,9 @@ export function PreviewPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <div className="flex items-center justify-center gap-3 border-b bg-amber-50 px-4 py-2 text-sm text-amber-700">
-        <span>Просмотр черновика: {page.title} (/{page.slug})</span>
+        <span>{t('preview.banner', { title: page.title, slug: page.slug })}</span>
         <Link to={`/admin/editor/${page.id}`} className="rounded bg-amber-600 px-3 py-1 text-xs text-white hover:bg-amber-700">
-          Редактировать
+          {t('preview.edit')}
         </Link>
       </div>
       <div className="flex-1">

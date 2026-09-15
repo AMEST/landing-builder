@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { BlockEditorProps } from '../../shared/blocks/types';
 import { MediaPickerModal } from '../../features/media/MediaPickerModal';
+import { useT } from '../../i18n';
 
 export function ImageEditor({ block, onChange }: BlockEditorProps) {
+  const t = useT();
   const props = block.props;
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -10,7 +12,7 @@ export function ImageEditor({ block, onChange }: BlockEditorProps) {
     <div className="space-y-3">
       <div className="flex gap-2">
         <label className="block flex-1">
-          <span className="text-sm">URL</span>
+          <span className="text-sm">{t('imageEditor.url')}</span>
           <input
             className="mt-1 w-full rounded border p-2 text-sm"
             value={String(props.src ?? '')}
@@ -23,11 +25,11 @@ export function ImageEditor({ block, onChange }: BlockEditorProps) {
           onClick={() => setPickerOpen(true)}
           className="mt-6 shrink-0 rounded bg-gray-100 px-3 py-2 text-sm hover:bg-gray-200"
         >
-          Выбрать
+          {t('imageEditor.choose')}
         </button>
       </div>
       <label className="block">
-        <span className="text-sm">Alt</span>
+        <span className="text-sm">{t('imageEditor.alt')}</span>
         <input
           className="mt-1 w-full rounded border p-2 text-sm"
           value={String(props.alt ?? '')}
@@ -35,7 +37,7 @@ export function ImageEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Ширина (%)</span>
+        <span className="text-sm">{t('imageEditor.width')}</span>
         <input
           type="number"
           className="mt-1 w-full rounded border p-2 text-sm"
@@ -44,7 +46,7 @@ export function ImageEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Радиус скругления (px)</span>
+        <span className="text-sm">{t('imageEditor.radius')}</span>
         <input
           type="number"
           className="mt-1 w-full rounded border p-2 text-sm"
@@ -53,15 +55,15 @@ export function ImageEditor({ block, onChange }: BlockEditorProps) {
         />
       </label>
       <label className="block">
-        <span className="text-sm">Выравнивание</span>
+        <span className="text-sm">{t('imageEditor.align')}</span>
         <select
           className="mt-1 w-full rounded border p-2 text-sm"
           value={String(props.align ?? 'left')}
           onChange={(e) => onChange({ ...props, align: e.target.value })}
         >
-          <option value="left">Слева</option>
-          <option value="center">По центру</option>
-          <option value="right">Справа</option>
+          <option value="left">{t('blockEditor.align.left')}</option>
+          <option value="center">{t('blockEditor.align.center')}</option>
+          <option value="right">{t('blockEditor.align.right')}</option>
         </select>
       </label>
       {pickerOpen && (

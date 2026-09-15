@@ -1,22 +1,26 @@
 using LandingBuilder.Core.Interfaces;
 using LandingBuilder.Api.Mappers;
+using LandingBuilder.Core.Settings;
 using LandingBuilder.Shared.DTOs;
+using Microsoft.Extensions.Options;
 
 namespace LandingBuilder.Api.Services;
 
 public class SiteSettingsAppService : ISiteSettingsAppService
 {
     private readonly ISiteSettingsRepository _settings;
+    private readonly IOptions<SecurityOptions> _security;
 
-    public SiteSettingsAppService(ISiteSettingsRepository settings)
+    public SiteSettingsAppService(ISiteSettingsRepository settings, IOptions<SecurityOptions> security)
     {
         _settings = settings;
+        _security = security;
     }
 
     public async Task<SiteSettingsDto> GetAsync(string userId)
     {
         var settings = await _settings.GetAsync();
-        return settings?.ToDto() ?? new SiteSettingsDto(null, null, null, null, null, null);
+        return settings?.ToDto() ?? new SiteSettingsDto(null, null, null, null, null, null, null);
     }
 
     public async Task<SiteSettingsDto> UpdateAsync(string userId, SiteSettingsDto dto)
@@ -28,6 +32,9 @@ public class SiteSettingsAppService : ISiteSettingsAppService
     public async Task<PublicSiteSettingsDto> GetPublicAsync()
     {
         var settings = await _settings.GetAsync();
-        return settings?.ToPublicDto() ?? new PublicSiteSettingsDto(null, null, null);
+        var dto = settings is null
+            ? new PublicSiteSettingsDto(null, null, null, null, false)
+            : new PublicSiteSettingsDto(settings.SiteTitle, settings.Favicon, settings.CustomCss, settings.Language, false);
+        return dto with { AllowUnsafeHtml = _security.Value.AllowUnsafeHtml };
     }
 }
