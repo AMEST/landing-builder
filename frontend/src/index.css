@@ -17,3 +17,14 @@
   font-size: var(--text-body-size, 1em);
   line-height: 1.7;
 }
+
+/* Кнопки с кастомными цветами (режим Custom colors): цвета задаются CSS-переменными,
+   чтобы инлайн-стили не перебивали hover-состояние. */
+.btn-custom {
+  background-color: var(--btn-bg);
+  color: var(--btn-text);
+  border: 1px solid var(--btn-border, transparent);
+}
+.btn-custom:hover {
+  background-color: var(--btn-hover, color-mix(in srgb, var(--btn-bg) 86%, #000000));
+}

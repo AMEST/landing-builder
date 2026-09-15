@@ -207,6 +207,15 @@
       "richtext.removeLink": "Remove link",
       "richtext.linkPlaceholder": "https://...",
 
+      "editorModal.open": "Open in a large window",
+      "editorModal.close": "Close",
+
+      "textEditor.expand": "Expand",
+      "textEditor.expandedTitle": "Text editor",
+
+      "htmlEditor.expand": "Expand",
+      "htmlEditor.expandedTitle": "HTML editor",
+
       "blocks.section": "Section",
       "blocks.columns": "Columns",
       "blocks.table": "Table",
@@ -239,6 +248,13 @@
       "buttonEditor.variant.secondary": "Secondary",
       "buttonEditor.variant.outline": "Outline",
       "buttonEditor.size": "Size",
+      "buttonEditor.customColors": "Custom colors",
+      "buttonEditor.customColorsHint": "Overrides the colors of the selected variant. The border stays transparent unless set.",
+      "buttonEditor.bgColor": "Background",
+      "buttonEditor.textColor": "Text",
+      "buttonEditor.borderColor": "Border",
+      "buttonEditor.hoverBgColor": "Hover background",
+      "buttonEditor.resetColors": "Reset to variant colors",
 
       "headingEditor.text": "Text",
       "headingEditor.level": "Level",
@@ -269,7 +285,9 @@
       "dividerEditor.style.dotted": "Dotted",
       "dividerEditor.color": "Color",
 
-      "columnsEditor.ratio": "Ratio",
+      "columnsEditor.ratio": "Layout",
+      "columnsEditor.ratio.equal": "Equal sizes",
+      "columnsEditor.columns": "Number of columns",
       "columnsEditor.gap": "Column gap (px)",
 
       "sectionEditor.paddingY": "Vertical padding",
@@ -379,7 +397,50 @@
       "changePassword.success": "Password changed",
 
       "errors.httpStatus": "Error {status}",
-      "titleFallback": "Landing"
+      "titleFallback": "Landing",
+
+      "sidebar.tab.blocks": "Blocks",
+      "sidebar.tab.templates": "Templates",
+
+      "colorField.alpha": "Opacity",
+
+      "templates.title": "Ready components",
+      "templates.hint": "Click to insert a pre-built block composition into the page.",
+
+      "templates.cat.hero": "Hero Sections",
+      "templates.cat.typography": "Typography",
+      "templates.cat.cards": "Grid & Cards",
+      "templates.cat.gallery": "Galleries",
+      "templates.cat.forms": "Forms & UI",
+
+      "templates.heroFullscreen.name": "Full-Screen Media Hero",
+      "templates.heroFullscreen.desc": "Full-height section with dark overlay, centered headline, and CTA button.",
+      "templates.heroSplit.name": "Split Screen",
+      "templates.heroSplit.desc": "Two-column layout: text on one side, image on the other.",
+      "templates.heroMinimal.name": "Minimal Hero",
+      "templates.heroMinimal.desc": "Large bold headline with a divider and no images.",
+
+      "templates.swiss.name": "Swiss Typography",
+      "templates.swiss.desc": "Asymmetric 30/70 layout with generous whitespace.",
+      "templates.accent.name": "Accent Paragraphs",
+      "templates.accent.desc": "Blockquotes and numbered lists with visual emphasis.",
+
+      "templates.flatCards.name": "Flat Cards",
+      "templates.flatCards.desc": "Clean card grid with image-text pairs, no borders.",
+      "templates.masonry.name": "Masonry Grid",
+      "templates.masonry.desc": "Uneven-height image tiles in a Pinterest-style layout.",
+      "templates.brutal.name": "Brutalist Cards",
+      "templates.brutal.desc": "Hard black borders, offset shadows, and bright backgrounds.",
+
+      "templates.carousel.name": "Image Carousel",
+      "templates.carousel.desc": "Horizontally scrollable images that overflow the viewport.",
+      "templates.parallax.name": "Text + Image Parallax",
+      "templates.parallax.desc": "Side-by-side text and image columns with layered depth.",
+
+      "templates.formMinimal.name": "Transparent Form",
+      "templates.formMinimal.desc": "Minimal inputs with a single underline and no visible borders.",
+      "templates.formSolid.name": "Solid Form",
+      "templates.formSolid.desc": "Form fields inside a soft rounded card with labels."
     },
     "ru": {
       "common.save": "Сохранить",
@@ -584,6 +645,15 @@
       "richtext.removeLink": "Убрать ссылку",
       "richtext.linkPlaceholder": "https://...",
 
+      "editorModal.open": "Открыть в большом окне",
+      "editorModal.close": "Закрыть",
+
+      "textEditor.expand": "Развернуть",
+      "textEditor.expandedTitle": "Редактор текста",
+
+      "htmlEditor.expand": "Развернуть",
+      "htmlEditor.expandedTitle": "HTML-редактор",
+
       "blocks.section": "Секция",
       "blocks.columns": "Колонки",
       "blocks.table": "Таблица",
@@ -616,6 +686,13 @@
       "buttonEditor.variant.secondary": "Вторичная",
       "buttonEditor.variant.outline": "Контурная",
       "buttonEditor.size": "Размер",
+      "buttonEditor.customColors": "Свои цвета",
+      "buttonEditor.customColorsHint": "Заменяет цвета выбранного варианта. Рамка прозрачна, пока не задана.",
+      "buttonEditor.bgColor": "Фон",
+      "buttonEditor.textColor": "Цвет текста",
+      "buttonEditor.borderColor": "Рамка",
+      "buttonEditor.hoverBgColor": "Фон при наведении",
+      "buttonEditor.resetColors": "Сбросить к цветам варианта",
 
       "headingEditor.text": "Текст",
       "headingEditor.level": "Уровень",
@@ -646,7 +723,9 @@
       "dividerEditor.style.dotted": "Точки",
       "dividerEditor.color": "Цвет",
 
-      "columnsEditor.ratio": "Соотношение",
+      "columnsEditor.ratio": "Раскладка",
+      "columnsEditor.ratio.equal": "Равные колонки",
+      "columnsEditor.columns": "Число колонок",
       "columnsEditor.gap": "Отступ между колонками (px)",
 
       "sectionEditor.paddingY": "Отступ по вертикали",
@@ -756,7 +835,50 @@
       "changePassword.success": "Пароль изменён",
 
       "errors.httpStatus": "Ошибка {status}",
-      "titleFallback": "Лендинг"
+      "titleFallback": "Лендинг",
+
+      "sidebar.tab.blocks": "Блоки",
+      "sidebar.tab.templates": "Компоненты",
+
+      "colorField.alpha": "Прозрачность",
+
+      "templates.title": "Готовые компоненты",
+      "templates.hint": "Нажмите, чтобы вставить готовый блок на страницу.",
+
+      "templates.cat.hero": "Обложки и первые экраны",
+      "templates.cat.typography": "Типографика",
+      "templates.cat.cards": "Плитка и карточки",
+      "templates.cat.gallery": "Галереи",
+      "templates.cat.forms": "Формы и кнопки",
+
+      "templates.heroFullscreen.name": "Полноэкранная обложка",
+      "templates.heroFullscreen.desc": "На всю высоту экрана: тёмный фон, по центру заголовок и кнопка.",
+      "templates.heroSplit.name": "Обложка в две колонки",
+      "templates.heroSplit.desc": "Слева текст и кнопка, справа изображение.",
+      "templates.heroMinimal.name": "Минималистичная обложка",
+      "templates.heroMinimal.desc": "Крупный заголовок с разделителем, без картинок.",
+
+      "templates.swiss.name": "Швейцарская типографика",
+      "templates.swiss.desc": "Асимметричная раскладка 30/70 с большим воздухом.",
+      "templates.accent.name": "Абзацы с акцентами",
+      "templates.accent.desc": "Цитаты и нумерованные списки с визуальным выделением.",
+
+      "templates.flatCards.name": "Минималистичные карточки",
+      "templates.flatCards.desc": "Чистая сетка карточек: картинка + текст, без рамок.",
+      "templates.masonry.name": "Журнальная сетка",
+      "templates.masonry.desc": "Картинки разной высоты в стиле Pinterest.",
+      "templates.brutal.name": "Карточки в стиле брутализма",
+      "templates.brutal.desc": "Жёсткие чёрные рамки, смещённые тени и яркие фоны.",
+
+      "templates.carousel.name": "Карусель изображений",
+      "templates.carousel.desc": "Изображения листаются горизонтально и выходят за край экрана.",
+      "templates.parallax.name": "Текст + изображение",
+      "templates.parallax.desc": "Две колонки: текст и картинка, эффект многослойности.",
+
+      "templates.formMinimal.name": "Форма без рамок",
+      "templates.formMinimal.desc": "Поля ввода с одной нижней линией, без рамок.",
+      "templates.formSolid.name": "Форма в карточке",
+      "templates.formSolid.desc": "Поля внутри карточки со скруглёнными углами и подписями."
     }
   }
 }

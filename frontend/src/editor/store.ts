@@ -97,6 +97,7 @@ interface EditorState {
   updateBlock: (id: string, props: Record<string, unknown>) => void;
   setMeta: (patch: Partial<Pick<EditorState, 'title' | 'slug' | 'status'>>) => void;
   addBlock: (parentId: string, def: BlockDefinition) => void;
+  addTemplate: (parentId: string, tree: Block) => void;
   removeBlock: (id: string) => void;
   moveBlock: (id: string, toParentId: string, toIndex: number) => void;
   liftBlock: (id: string) => void;
@@ -115,6 +116,15 @@ function newBlock(def: BlockDefinition): Block {
     type: def.type,
     props: clone(def.defaultProps),
     children: def.isContainer ? [] : undefined,
+  };
+}
+
+function regenerateIds(node: Block): Block {
+  return {
+    ...node,
+    id: genId(),
+    props: clone(node.props),
+    children: node.children?.map(regenerateIds),
   };
 }
 
@@ -177,6 +187,12 @@ export const useEditor = create<EditorState>((set, get) => {
       const block = newBlock(def);
       const selectedId = block.id;
       commit((tree) => insertChild(tree, parentId, block, (findNode(tree, parentId)?.children?.length ?? 0)), selectedId);
+    },
+
+    addTemplate: (parentId, tree) => {
+      const root = regenerateIds(tree);
+      const selectedId = root.id;
+      commit((tree) => insertChild(tree, parentId, root, (findNode(tree, parentId)?.children?.length ?? 0)), selectedId);
     },
 
     removeBlock: (id) => {

@@ -1,4 +1,5 @@
 import type { BlockEditorProps } from '../../shared/blocks/types';
+import { ColorField } from '../../shared/ui/ColorField';
 import { useT } from '../../i18n';
 
 export function DividerEditor({ block, onChange }: BlockEditorProps) {
@@ -21,11 +22,9 @@ export function DividerEditor({ block, onChange }: BlockEditorProps) {
       </label>
       <label className="block">
         <span className="text-sm">{t('dividerEditor.color')}</span>
-        <input
-          type="color"
-          className="mt-1 h-8 w-16 rounded border"
+        <ColorField
           value={String(props.color ?? '#e5e7eb')}
-          onChange={(e) => onChange({ ...props, color: e.target.value })}
+          onChange={(color) => onChange({ ...props, color })}
         />
       </label>
     </div>

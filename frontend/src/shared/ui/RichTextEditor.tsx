@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
@@ -17,6 +17,7 @@ export function RichTextEditor({
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkHref, setLinkHref] = useState('');
   const [rawMode, setRawMode] = useState(false);
+  const lastEmitted = useRef(value);
 
   const editor = useEditor({
     extensions: [
@@ -49,12 +50,21 @@ export function RichTextEditor({
     },
     onUpdate: ({ editor: e }) => {
       const html = e.getHTML();
+      lastEmitted.current = html;
       if (html !== value) onChange(html);
     },
     onSelectionUpdate: ({ editor: e }) => {
       setLinkHref(String(e.getAttributes('link').href ?? ''));
     },
   });
+
+  // Синхронизация внешних изменений (например, правка в модальном окне).
+  useEffect(() => {
+    if (editor && value !== lastEmitted.current) {
+      lastEmitted.current = value;
+      editor.commands.setContent(value, { emitUpdate: false });
+    }
+  }, [value, editor]);
 
   if (!editor) return null;
 

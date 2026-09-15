@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BlockEditorProps } from '../../shared/blocks/types';
 import { MediaPickerModal } from '../../features/media/MediaPickerModal';
+import { ColorField } from '../../shared/ui/ColorField';
 import { useT } from '../../i18n';
 
 function DimensionField({
@@ -85,11 +86,9 @@ export function SectionEditor({ block, onChange }: BlockEditorProps) {
       </label>
       <label className="block">
         <span className="text-sm">{t('sectionEditor.background')}</span>
-        <input
-          type="color"
-          className="mt-1 h-8 w-16 rounded border"
+        <ColorField
           value={String(props.background ?? '#ffffff')}
-          onChange={(e) => onChange({ ...props, background: e.target.value })}
+          onChange={(color) => onChange({ ...props, background: color })}
         />
       </label>
 

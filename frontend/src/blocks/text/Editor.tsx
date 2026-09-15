@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import type { BlockEditorProps } from '../../shared/blocks/types';
 import { RichTextEditor } from '../../shared/ui/RichTextEditor';
+import { ColorField } from '../../shared/ui/ColorField';
+import { EditorModal } from '../../shared/ui/EditorModal';
+import { Maximize2 } from 'lucide-react';
 import { useT } from '../../i18n';
 
 export function TextEditor({ block, onChange }: BlockEditorProps) {
@@ -7,13 +11,28 @@ export function TextEditor({ block, onChange }: BlockEditorProps) {
   const props = block.props;
   const html = String(props.html ?? '');
   const align = String(props.align ?? 'left');
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <div className="space-y-3">
-      <label className="block">
-        <span className="mb-1 block text-sm">{t('textEditor.content')}</span>
-        <RichTextEditor value={html} onChange={(value) => onChange({ ...props, html: value })} />
-      </label>
+      <div className="flex items-center justify-between">
+        <span className="text-sm">{t('textEditor.content')}</span>
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          title={t('editorModal.open')}
+          className="flex items-center gap-1 rounded border border-gray-200 px-2 py-1 text-xs text-gray-500 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600"
+        >
+          <Maximize2 size={12} />
+          {t('textEditor.expand')}
+        </button>
+      </div>
+      <RichTextEditor value={html} onChange={(value) => onChange({ ...props, html: value })} />
+      {expanded && (
+        <EditorModal title={t('textEditor.expandedTitle')} onClose={() => setExpanded(false)}>
+          <RichTextEditor value={html} onChange={(value) => onChange({ ...props, html: value })} />
+        </EditorModal>
+      )}
       <label className="block">
         <span className="text-sm">{t('textEditor.h2Size')}</span>
         <input
@@ -49,11 +68,9 @@ export function TextEditor({ block, onChange }: BlockEditorProps) {
       </label>
       <label className="block">
         <span className="text-sm">{t('textEditor.color')}</span>
-        <input
-          type="color"
-          className="mt-1 h-8 w-16 rounded border"
+        <ColorField
           value={String(props.color ?? '#000000')}
-          onChange={(e) => onChange({ ...props, color: e.target.value })}
+          onChange={(color) => onChange({ ...props, color })}
         />
       </label>
       <label className="block">
