@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/store';
 import { ApiError } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
+import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 import { useT } from '../../i18n';
 
 export function LoginPage() {
   const t = useT();
   useAdminPageTitle(t('login.title'));
-  const { user, status, login } = useAuth();
+  const { user, status, init, login } = useAuth();
   const navigate = useNavigate();
   const [loginValue, setLogin] = useState('');
   const [password, setPassword] = useState('');
@@ -16,10 +17,14 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (status === 'loading') init();
+  }, [status, init]);
+
+  useEffect(() => {
     if (status === 'authenticated' && user) navigate('/admin', { replace: true });
   }, [status, user, navigate]);
 
-  if (status === 'loading') return null;
+  if (status === 'loading') return <FullPageLoader />;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

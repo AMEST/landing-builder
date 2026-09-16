@@ -5,7 +5,7 @@ import { getBlockDefinition, registry } from '../shared/blocks/registry';
 import { useEditor } from './store';
 import { useT, blockLabel } from '../i18n';
 import type { TKey } from '../i18n';
-import { templates, templateCategories } from './templates';
+import { templates, templateCategories, resolveTemplateTree } from './templates';
 
 type Tab = 'blocks' | 'templates';
 
@@ -28,7 +28,7 @@ export function Sidebar() {
     const state = useEditor.getState();
     if (!state.tree) return;
     const parentId = parentForAdd(state.tree, state.selectedId);
-    state.addTemplate(parentId, tree);
+    state.addTemplate(parentId, resolveTemplateTree(tree, t));
   };
 
   return (

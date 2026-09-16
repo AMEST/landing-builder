@@ -1,14 +1,14 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
-import land from './land.json';
+import lang from './lang.json';
 
-export type TKey = keyof typeof land.translations.en;
+export type TKey = keyof typeof lang.translations.en;
 
-export const languages: string[] = Object.keys(land.languages);
+export const languages: string[] = Object.keys(lang.languages);
 export const defaultLanguage: string = languages[0] ?? 'en';
 
-const en: Record<TKey, string> = land.translations.en;
-const ru: Record<TKey, string> = land.translations.ru;
+const en: Record<TKey, string> = lang.translations.en;
+const ru: Record<TKey, string> = lang.translations.ru;
 const dictionaries: Record<string, Record<TKey, string>> = { en, ru };
 
 interface I18nState {
