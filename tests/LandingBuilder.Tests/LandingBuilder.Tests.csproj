@@ -5,17 +5,35 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <CollectCoverage>false</CollectCoverage>
+    <CoverletOutput>./TestResults/</CoverletOutput>
+    <CoverletOutputFormat>cobertura</CoverletOutputFormat>
+    <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
+    <Include>[LandingBuilder.*]*</Include>
+    <SkipAutoProps>true</SkipAutoProps>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.6.6" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.6" />
+    <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
+    <PackageReference Include="FakeItEasy" Version="8.3.0" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.msbuild" Version="6.0.4">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="MongoDB.Bson" Version="2.30.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\LandingBuilder.Core\LandingBuilder.Core.csproj" />
-    <ProjectReference Include="..\..\src\LandingBuilder.Data\LandingBuilder.Data.csproj" />
+    <ProjectReference Include="..\..\backend\LandingBuilder.Core\LandingBuilder.Core.csproj" />
+    <ProjectReference Include="..\..\backend\LandingBuilder.Data\LandingBuilder.Data.csproj" />
+    <ProjectReference Include="..\..\backend\LandingBuilder.Api\LandingBuilder.Api.csproj" />
   </ItemGroup>
 
 </Project>

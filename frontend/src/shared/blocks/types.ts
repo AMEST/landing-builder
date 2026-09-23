@@ -5,6 +5,8 @@ import type { Block } from '../types';
 export interface BlockRenderProps {
   props: Record<string, unknown>;
   children?: ReactNode;
+  /** true, когда блок отрисовывается в canvas редактора, а не на реальной странице. */
+  editing?: boolean;
 }
 
 export interface BlockEditorProps {

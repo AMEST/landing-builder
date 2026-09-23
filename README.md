@@ -65,6 +65,7 @@ podman-compose up -d
 | `Mongo__ConnectionString` | Подключение к MongoDB | `mongodb://localhost:27017` |
 | `Mongo__DatabaseName` | Имя БД | берётся из connection string |
 | `Session__TtlDays` | Срок жизни cookie-сессии (1..90) | `7` |
+| `Session__Secure` | Форсировать флаг `Secure` у cookie-сессии (HTTPS-only); `false` — Secure только при HTTPS-запросе | `false` |
 | `Security__AllowUnsafeHtml` | Разрешить произвольный HTML/CSS/JS в html-блоках без санитайзинга (выполнение JS на фронте) | `false` |
 | `Media__MaxSizeMb` | Макс. размер файла при загрузке (1..100) | `10` |
 | `Media__AllowedMime` | Разрешённые MIME-типы (через запятую) | пусто |
@@ -135,7 +136,7 @@ landing-constructor/
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout, Login
 │       ├── renderer/             # BlockRenderer (порядок блоков в index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/, usePageTitle.ts
-└── src/
+└── backend/
     ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (тонкие), GlobalExceptionHandler,
     │                             #   Services/ (AppServices — application-слой), Mappers/ (Mapperly),
     │                             #   Seeding/, Spa/ (мета-теги для index.html)
@@ -174,7 +175,7 @@ landing-constructor/
 
 ```bash
 # backend
-dotnet build src/LandingBuilder.Api/LandingBuilder.Api.csproj     # 0 ошибок обязательно
+dotnet build backend/LandingBuilder.Api/LandingBuilder.Api.csproj     # 0 ошибок обязательно
 
 # frontend (tsc + vite; образ подхватит свежий dist при следующей сборке)
 cd frontend && npm run build
@@ -186,7 +187,7 @@ cd frontend && npm run build
 
 ### Development-режим (без Docker)
 
-Mongo поднимается контейнером, backend — `dotnet run` из `src/LandingBuilder.Api/` (по умолчанию `http://localhost:5000`; в `wwwroot` лежит индекс-заглушка), frontend dev-сервер — `npm run dev` в `frontend/` (порт 5173; для dev настроен CORS и Vite proxy `/api` → `http://localhost:5000`). API в dev доступен через прокси: `http://localhost:5173/api`.
+Mongo поднимается контейнером, backend — `dotnet run` из `backend/LandingBuilder.Api/` (по умолчанию `http://localhost:5000`; в `wwwroot` лежит индекс-заглушка), frontend dev-сервер — `npm run dev` в `frontend/` (порт 5173; для dev настроен CORS и Vite proxy `/api` → `http://localhost:5000`). API в dev доступен через прокси: `http://localhost:5173/api`.
 
 ### Конвенции (кратко)
 

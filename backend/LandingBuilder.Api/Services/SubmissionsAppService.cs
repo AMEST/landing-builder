@@ -78,23 +78,17 @@ public class SubmissionsAppService : ISubmissionsAppService
 
         var sb = new StringBuilder();
         sb.Append("id;status;createdAt;").AppendJoin(';', fields.Count > 0
-            ? fields.Select(f => Escape(f.Label))
-            : columns.Select(c => Escape(c))).AppendLine();
+            ? fields.Select(f => CsvFormat.Escape(f.Label))
+            : columns.Select(c => CsvFormat.Escape(c))).AppendLine();
 
         foreach (var item in items)
         {
             sb.Append(item.Id).Append(';')
               .Append(item.Status).Append(';')
               .Append(item.Meta.CreatedAt.ToString("O", CultureInfo.InvariantCulture)).Append(';')
-              .AppendJoin(';', columns.Select(c => Escape(item.Data.GetValueOrDefault(c)?.ToString() ?? "")))
+              .AppendJoin(';', columns.Select(c => CsvFormat.Escape(item.Data.GetValueOrDefault(c)?.ToString() ?? "")))
               .AppendLine();
         }
         return sb.ToString();
-    }
-
-    private static string Escape(string? value)
-    {
-        var s = value?.Replace("\"", "\"\"") ?? "";
-        return $"\"{s}\"";
     }
 }

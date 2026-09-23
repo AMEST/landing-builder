@@ -261,23 +261,17 @@ public class FormsAppService : IFormsAppService
     private static string BuildCsv(Form form, IReadOnlyList<Submission> items)
     {
         var sb = new StringBuilder();
-        sb.Append("id;status;createdAt;").AppendJoin(';', form.Fields.Select(f => Escape(f.Label))).AppendLine();
+        sb.Append("id;status;createdAt;").AppendJoin(';', form.Fields.Select(f => CsvFormat.Escape(f.Label))).AppendLine();
 
         foreach (var item in items)
         {
             sb.Append(item.Id).Append(';')
               .Append(item.Status).Append(';')
               .Append(item.Meta.CreatedAt.ToString("O", CultureInfo.InvariantCulture)).Append(';')
-              .AppendJoin(';', form.Fields.Select(f => Escape(item.Data.GetValueOrDefault(f.Key)?.ToString() ?? "")))
+              .AppendJoin(';', form.Fields.Select(f => CsvFormat.Escape(item.Data.GetValueOrDefault(f.Key)?.ToString() ?? "")))
               .AppendLine();
         }
         return sb.ToString();
-    }
-
-    private static string Escape(string? value)
-    {
-        var s = value?.Replace("\"", "\"\"") ?? "";
-        return $"\"{s}\"";
     }
 
     private static readonly HashSet<string> AllowedFieldTypes = new(StringComparer.OrdinalIgnoreCase)

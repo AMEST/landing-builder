@@ -344,7 +344,7 @@ export const HeadingBlock = defineBlock({
 
 ```
 LandingBuilder.sln
-├── src/
+├── backend/
 │   ├── LandingBuilder.Api/         # контроллеры, middleware
 │   ├── LandingBuilder.Core/        # домен, интерфейсы, сервисы
 │   ├── LandingBuilder.Data/        # Mongo-репозитории

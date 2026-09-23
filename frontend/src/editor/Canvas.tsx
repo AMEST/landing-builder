@@ -262,7 +262,7 @@ function LeafPreview({ block }: { block: Block }) {
   if (!Renderer) return <div className="text-xs text-red-400">{t('canvas.unknownBlock', { type: block.type })}</div>;
   return (
     <div className="pointer-events-none cursor-pointer">
-      <Renderer props={block.props} />
+      <Renderer props={block.props} editing />
     </div>
   );
 }

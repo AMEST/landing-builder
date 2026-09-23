@@ -2,13 +2,13 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Api", "src\LandingBuilder.Api\LandingBuilder.Api.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Api", "backend\LandingBuilder.Api\LandingBuilder.Api.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Core", "src\LandingBuilder.Core\LandingBuilder.Core.csproj", "{B2C3D4E5-F6A1-7890-ABCD-EF1234567891}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Core", "backend\LandingBuilder.Core\LandingBuilder.Core.csproj", "{B2C3D4E5-F6A1-7890-ABCD-EF1234567891}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Data", "src\LandingBuilder.Data\LandingBuilder.Data.csproj", "{C3D4E5F6-A1B2-7890-ABCD-EF1234567892}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Data", "backend\LandingBuilder.Data\LandingBuilder.Data.csproj", "{C3D4E5F6-A1B2-7890-ABCD-EF1234567892}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Shared", "src\LandingBuilder.Shared\LandingBuilder.Shared.csproj", "{D4E5F6A1-B2C3-7890-ABCD-EF1234567893}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Shared", "backend\LandingBuilder.Shared\LandingBuilder.Shared.csproj", "{D4E5F6A1-B2C3-7890-ABCD-EF1234567893}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LandingBuilder.Tests", "tests\LandingBuilder.Tests\LandingBuilder.Tests.csproj", "{E5F6A1B2-C3D4-7890-ABCD-EF1234567894}"
 EndProject

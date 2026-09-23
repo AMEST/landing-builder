@@ -1,12 +1,12 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS backend-build
 WORKDIR /src
-COPY src/LandingBuilder.Api/LandingBuilder.Api.csproj src/LandingBuilder.Api/
-COPY src/LandingBuilder.Core/LandingBuilder.Core.csproj src/LandingBuilder.Core/
-COPY src/LandingBuilder.Data/LandingBuilder.Data.csproj src/LandingBuilder.Data/
-COPY src/LandingBuilder.Shared/LandingBuilder.Shared.csproj src/LandingBuilder.Shared/
-RUN dotnet restore src/LandingBuilder.Api/LandingBuilder.Api.csproj
-COPY src/ src/
-RUN dotnet publish src/LandingBuilder.Api/LandingBuilder.Api.csproj -c Release -o /dist/app
+COPY backend/LandingBuilder.Api/LandingBuilder.Api.csproj backend/LandingBuilder.Api/
+COPY backend/LandingBuilder.Core/LandingBuilder.Core.csproj backend/LandingBuilder.Core/
+COPY backend/LandingBuilder.Data/LandingBuilder.Data.csproj backend/LandingBuilder.Data/
+COPY backend/LandingBuilder.Shared/LandingBuilder.Shared.csproj backend/LandingBuilder.Shared/
+RUN dotnet restore backend/LandingBuilder.Api/LandingBuilder.Api.csproj
+COPY backend/ backend/
+RUN dotnet publish backend/LandingBuilder.Api/LandingBuilder.Api.csproj -c Release -o /dist/app
 
 FROM node:20-alpine AS frontend-build
 WORKDIR /app

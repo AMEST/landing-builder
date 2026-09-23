@@ -25,10 +25,9 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request)
     {
         var login = request.Login?.Trim() ?? "";
-        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-        if (!await _rateLimiter.AllowAsync($"login:{ip}:{login.ToLowerInvariant()}", 5, TimeSpan.FromMinutes(15)))
-            return TooManyRequests();
+        if (!await _rateLimiter.AllowAsync($"login:{ClientIp()}", 5, TimeSpan.FromMinutes(15)))
+            return TooManyRequests("Слишком много попыток входа, повторите позже");
 
         var user = await _auth.ValidateCredentialsAsync(login, request.Password ?? "");
         if (user is null)
@@ -77,6 +76,9 @@ public class AuthController : ControllerBase
     [Authorize]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
     {
+        if (!await _rateLimiter.AllowAsync($"change-password:{ClientIp()}", 5, TimeSpan.FromMinutes(15)))
+            return TooManyRequests("Слишком много попыток смены пароля, повторите позже");
+
         var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(id))
             return Unauthorized();
@@ -94,7 +96,10 @@ public class AuthController : ControllerBase
         };
     }
 
-    private ObjectResult TooManyRequests() =>
+    private string ClientIp() =>
+        HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private ObjectResult TooManyRequests(string message) =>
         StatusCode(StatusCodes.Status429TooManyRequests,
-            new ApiErrorDto("too_many_attempts", "Слишком много попыток входа, повторите позже", 429, null));
+            new ApiErrorDto("too_many_attempts", message, 429, null));
 }

@@ -11,6 +11,8 @@ public class AuthCookieOptions
 {
     public const string SectionName = "Session";
     public int TtlDays { get; set; } = 7;
+    /// <summary>Форсировать флаг Secure у cookie-сессии. false — Secure только при HTTPS-запросе (удобно в dev).</summary>
+    public bool Secure { get; set; }
 }
 
 public class SecurityOptions

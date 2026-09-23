@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MongoDB.Bson;
+using MongoDB.Bson.IO;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
 
@@ -8,6 +9,13 @@ namespace LandingBuilder.Data.Bson;
 public sealed class ObjectPropsBsonSerializer : IBsonSerializer<Dictionary<string, object>>
 {
     public static readonly ObjectPropsBsonSerializer Instance = new();
+
+    // Релаксированный extended JSON: в отличие от shell-режима (ToJson() по умолчанию),
+    // даёт валидный JSON для Int64/DateTime/ObjectId и т.п., пригодный для JsonDocument.Parse.
+    private static readonly JsonWriterSettings JsonSettings = new()
+    {
+        OutputMode = JsonOutputMode.RelaxedExtendedJson
+    };
 
     public Type ValueType => typeof(Dictionary<string, object>);
 
@@ -80,7 +88,7 @@ public sealed class ObjectPropsBsonSerializer : IBsonSerializer<Dictionary<strin
         if (value.BsonType == BsonType.Null)
             return null!;
 
-        using var document = JsonDocument.Parse(value.ToJson());
+        using var document = JsonDocument.Parse(value.ToJson(JsonSettings));
         return document.RootElement.Clone();
     }
 }

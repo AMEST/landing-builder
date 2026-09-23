@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
 namespace LandingBuilder.Core.Services;
@@ -18,22 +19,21 @@ public static partial class CredentialGenerator
 
     public static string GeneratePassword()
     {
-        var rnd = Random.Shared;
         var words = new List<string>();
         var pool = new List<string>(Words);
         for (var i = 0; i < 4; i++)
         {
-            var idx = rnd.Next(pool.Count);
+            var idx = RandomNumberGenerator.GetInt32(pool.Count);
             words.Add(pool[idx]);
             pool.RemoveAt(idx);
         }
-        var digits = rnd.Next(10, 100).ToString("00");
+        var digits = RandomNumberGenerator.GetInt32(10, 100).ToString("00");
         return $"{string.Join('-', words)}-{digits}";
     }
 
     private static string PickWord()
     {
-        var w = Words[Random.Shared.Next(Words.Length)];
+        var w = Words[RandomNumberGenerator.GetInt32(Words.Length)];
         return NonLetterRegex().Replace(w.ToLowerInvariant(), "");
     }
 }

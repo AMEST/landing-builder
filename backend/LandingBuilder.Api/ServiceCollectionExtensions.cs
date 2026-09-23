@@ -50,7 +50,10 @@ public static class ServiceCollectionExtensions
                 options.Cookie.Name = "lb_session";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Lax;
-                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // Secure в проде за https
+                // Session:Secure=true — всегда Secure (только HTTPS); false — Secure лишь при HTTPS-запросе.
+                options.Cookie.SecurePolicy = sessionOptions.Secure
+                    ? CookieSecurePolicy.Always
+                    : CookieSecurePolicy.SameAsRequest;
                 options.Cookie.MaxAge = TimeSpan.FromDays(sessionOptions.TtlDays);
                 options.ExpireTimeSpan = TimeSpan.FromDays(sessionOptions.TtlDays);
                 options.SlidingExpiration = true;

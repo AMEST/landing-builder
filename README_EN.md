@@ -65,6 +65,7 @@ After startup:
 | `Mongo__ConnectionString` | MongoDB connection string | `mongodb://localhost:27017` |
 | `Mongo__DatabaseName` | Database name | taken from connection string |
 | `Session__TtlDays` | Session cookie lifetime (1..90) | `7` |
+| `Session__Secure` | Force the `Secure` flag on the session cookie (HTTPS-only); `false` — Secure only on HTTPS requests | `false` |
 | `Security__AllowUnsafeHtml` | Allow arbitrary HTML/CSS/JS in html blocks without sanitization (JS execution on the frontend) | `false` |
 | `Media__MaxSizeMb` | Max upload size in MB (1..100) | `10` |
 | `Media__AllowedMime` | Allowed MIME types (comma-separated) | empty |
@@ -135,7 +136,7 @@ landing-constructor/
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout, Login
 │       ├── renderer/             # BlockRenderer (block order in index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/, usePageTitle.ts
-└── src/
+└── backend/
     ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (thin), GlobalExceptionHandler,
     │                             #   Services/ (AppServices — application layer), Mappers/ (Mapperly),
     │                             #   Seeding/, Spa/ (meta tags for index.html)
@@ -174,7 +175,7 @@ landing-constructor/
 
 ```bash
 # backend
-dotnet build src/LandingBuilder.Api/LandingBuilder.Api.csproj     # 0 errors required
+dotnet build backend/LandingBuilder.Api/LandingBuilder.Api.csproj     # 0 errors required
 
 # frontend (tsc + vite; the image picks up fresh dist on the next build)
 cd frontend && npm run build
@@ -186,7 +187,7 @@ Change verification order: backend build → frontend build → image rebuild an
 
 ### Development mode (without Docker)
 
-Mongo runs in a container, backend via `dotnet run` from `src/LandingBuilder.Api/` (by default `http://localhost:5000`; `wwwroot` holds an index stub), frontend dev server via `npm run dev` in `frontend/` (port 5173; dev CORS and a Vite proxy `/api` → `http://localhost:5000` are configured). In dev the API is reached through the proxy at `http://localhost:5173/api`.
+Mongo runs in a container, backend via `dotnet run` from `backend/LandingBuilder.Api/` (by default `http://localhost:5000`; `wwwroot` holds an index stub), frontend dev server via `npm run dev` in `frontend/` (port 5173; dev CORS and a Vite proxy `/api` → `http://localhost:5000` are configured). In dev the API is reached through the proxy at `http://localhost:5173/api`.
 
 ### Conventions (brief)
 

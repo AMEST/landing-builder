@@ -21,7 +21,7 @@ landing-constructor/
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout/ChangePasswordPage, Login
 │       ├── renderer/             # BlockRenderer (block order in index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/
-└── src/
+└── backend/
     ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (thin), GlobalExceptionHandler,
     │                             #   Services/ (AppServices — application layer), Mappers/ (Mapperly), Seeding/
     ├── LandingBuilder.Core/      # Domain only: Models, repository interfaces, domain services
@@ -63,7 +63,7 @@ podman-compose up -d
   - `curl -s http://localhost:8080/health` → `Healthy`;
   - login `POST /api/auth/login` (jq cookie) → 200, cookie `lb_session`;
   - key endpoints listed below.
-- Backend standalone: `dotnet build src/LandingBuilder.Api/LandingBuilder.Api.csproj` (0 errors required).
+- Backend standalone: `dotnet build backend/LandingBuilder.Api/LandingBuilder.Api.csproj` (0 errors required).
 - Frontend standalone: `npm run build` from `frontend/` (tsc + vite; the image picks up the fresh `dist`).
 - Mongo directly: container `landing-constructor_mongodb_1`, `podman exec -it ... mongosh landing_constructor`.
 
@@ -109,6 +109,57 @@ podman-compose up -d
     (`AddHostedService` in `AddAppServices`); idle threshold >= max rate-limit window (30 min for windows up to 15 min),
     so cleanup does not zero out still-active windows.
 
+## Testing Conventions
+
+- Tests that require external dependencies, such as a database, RabbitMQ, `Integration.Client`, or other networked infrastructure, must be marked with `[Trait("Category", "Integration")]`.
+- Test files must be named `{ClassUnderTest}Tests.cs`.
+- Test methods must use the pattern `Should{Not|Throw}_{ExpectedOutcome}_When{Scenario}()`.
+- Use FakeItEasy as the preferred mocking framework for new tests and AwesomeAssertions for assertions.
+
+## Browser / E2E Checks (Puppeteer + Chromium)
+
+The runtime image is **Alpine / musl on aarch64**. Puppeteer's bundled Chrome-for-Testing is **x86_64 and
+does not run here** (`rosetta error: failed to open elf at /lib64/ld-linux-x86-64.so.2`). Use Alpine's
+native **aarch64 Chromium** instead and point Puppeteer at it via `executablePath`.
+
+Image prerequisites (add to the agent's own Dockerfile — Node/npm assumed present):
+
+```dockerfile
+# Chromium + Puppeteer for headless browser checks
+ENV PUPPETEER_SKIP_DOWNLOAD=1 \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+RUN apk add --no-cache chromium \
+ && mkdir -p /opt/e2e && cd /opt/e2e \
+ && npm init -y >/dev/null && npm i puppeteer@23
+```
+
+- `PUPPETEER_SKIP_DOWNLOAD=1` avoids pulling the unusable x64 Chrome. `apk add chromium` is ~2.4 GB of deps
+  but is the only working browser on this platform.
+- Install Puppeteer under `/opt/e2e` so scripts there resolve `require('puppeteer')`; run scripts from `/opt/e2e`
+  (or set `NODE_PATH=/opt/e2e/node_modules`).
+
+Launch options that work here:
+
+```js
+const browser = await puppeteer.launch({
+  executablePath: '/usr/bin/chromium',        // or process.env.PUPPETEER_EXECUTABLE_PATH
+  headless: true,
+  args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
+});
+```
+
+Fast workflow without backend/Mongo — Vite dev server + API request interception:
+
+1. `cd frontend && npm run dev` (serves `http://localhost:5173`, proxies `/api` to :5000 — intercept instead).
+2. In Puppeteer: `page.setRequestInterception(true)` and `req.respond(...)` for `/api/public/pages/home`,
+   `/api/public/settings`, `/api/auth/me`, etc.; everything else `req.continue()`.
+3. `page.goto('http://localhost:5173/')`, then assert DOM/geometry (`getBoundingClientRect`, `getComputedStyle`)
+   and scroll (`window.scrollTo`) to test scroll-dependent behavior (sticky/fixed, lazy UI).
+4. Stop the dev server when done (`pkill -f vite`).
+
+Layout/CSS regressions (e.g. sticky/fixed headers) must be checked this way — unit tests can't observe layout.
+For routes behind auth (`/preview/:id`, `/admin/editor/:id`) mock `GET /api/auth/me` with a user object.
+
 ## Known Gotchas and Behavior
 
 - **Form anti-spam**: `AntiSpam.HoneypotField` (default `website`) + `MinSubmitTimeMs` (default 2000).
@@ -122,10 +173,14 @@ podman-compose up -d
 - **Draft preview** — via `PreviewPage` (request `pageId` looks up the page by id, no `published` requirement).
 - **Global site title**: `SiteSettings.siteTitle` — fallback for `document.title` on public pages;
   settings are applied by the `SiteSettingsApplier` component (favicon + global CSS + title).
+- **`position: sticky` is bounded by the parent block** — a sticky block inside a short section (or inside
+  the editor canvas, where dnd-kit wraps each block) silently never pins. `NavbarRenderer` therefore uses
+  `position: fixed` + a spacer and a scroll listener when `sticky` is enabled; `editing` is passed only in
+  the editor canvas to keep the menu from overlaying the editor UI.
 
 ## Verification Checklist (order)
 
-1. Backend: `dotnet build src/LandingBuilder.Api/LandingBuilder.Api.csproj`.
+1. Backend: `dotnet build backend/LandingBuilder.Api/LandingBuilder.Api.csproj`.
 2. Frontend: `npm run build` in `frontend/`.
 3. Rebuild image and deploy (see above), then smoke-test key endpoints.
 4. If AppService/controllers were changed — verify with a real curl request using a session cookie.
