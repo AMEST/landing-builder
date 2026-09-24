@@ -12,6 +12,11 @@ public class Page
     [BsonElement("slug")]
     public string Slug { get; set; } = string.Empty;
 
+    /// Домен, к которому привязана страница. null = default-зона (fallback).
+    [BsonElement("domain")]
+    [BsonIgnoreIfNull]
+    public string? Domain { get; set; }
+
     [BsonElement("title")]
     public string Title { get; set; } = string.Empty;
 

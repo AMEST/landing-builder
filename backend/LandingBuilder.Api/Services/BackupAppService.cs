@@ -22,6 +22,7 @@ public class BackupAppService : IBackupAppService
     private const int GridFsChunkSize = 261120;
 
     private readonly IPageRepository _pages;
+    private readonly IVirtualHostRepository _virtualHosts;
     private readonly IFormRepository _forms;
     private readonly ISubmissionRepository _submissions;
     private readonly ISiteSettingsRepository _settings;
@@ -30,6 +31,7 @@ public class BackupAppService : IBackupAppService
 
     public BackupAppService(
         IPageRepository pages,
+        IVirtualHostRepository virtualHosts,
         IFormRepository forms,
         ISubmissionRepository submissions,
         ISiteSettingsRepository settings,
@@ -37,6 +39,7 @@ public class BackupAppService : IBackupAppService
         IOptions<BackupOptions> opts)
     {
         _pages = pages;
+        _virtualHosts = virtualHosts;
         _forms = forms;
         _submissions = submissions;
         _settings = settings;
@@ -48,6 +51,7 @@ public class BackupAppService : IBackupAppService
     {
         var settings = await _settings.GetAsync();
         var pages = await _pages.GetAllAsync();
+        var virtualHosts = await _virtualHosts.GetAllAsync();
         var forms = await _forms.GetAllAsync();
         var subs = await _submissions.GetAllAsync();
 
@@ -55,6 +59,7 @@ public class BackupAppService : IBackupAppService
             BackupSchemaVersion,
             DateTime.UtcNow,
             settings?.ToDto(),
+            virtualHosts.Select(h => h.ToDto(pages.Count(p => p.Domain == h.Domain))).ToList(),
             pages.Select(p => p.ToDto()).ToList(),
             forms.Select(f => f.ToFullDto()).ToList(),
             subs.Select(s => s.ToBackupDto()).ToList());
@@ -82,15 +87,35 @@ public class BackupAppService : IBackupAppService
                 $"Версия формата '{dto.SchemaVersion}' не поддерживается (ожидается '{BackupSchemaVersion}')", 400);
 
         var pageList = dto.Pages ?? new();
+        var hostList = dto.VirtualHosts ?? new();
         var formList = dto.Forms ?? new();
         var subList = dto.Submissions ?? new();
 
-        ValidatePages(pageList);
+        ValidateVirtualHosts(hostList);
+        ValidatePages(pageList, hostList);
         ValidateForms(formList);
 
-        var pageEntities = pageList.Select(p => p.ToEntity()).ToList();
+        var hostEntities = hostList.Select(h =>
+        {
+            var entity = h.ToEntity();
+            // Домены в бэкапе могут быть с регистром/точкой — приводим к канону
+            // (валидация выше уже гарантирует валидность).
+            entity.Domain = VirtualHostValidator.Normalize(h.Domain)!;
+            return entity;
+        }).ToList();
+        var pageEntities = pageList.Select(p =>
+        {
+            var entity = p.ToEntity();
+            // null/""/пробелы = default-зона. Иначе страница с "domain": "" была бы
+            // невидима для запросов default-зоны (Mongo: null матчит отсутствующее поле, "" — нет).
+            entity.Domain = VirtualHostValidator.Normalize(p.Domain);
+            return entity;
+        }).ToList();
         var formEntities = formList.Select(f => f.ToForm()).ToList();
         var subEntities = subList.Select(s => s.ToSubmission()).ToList();
+
+        await _virtualHosts.DeleteAllAsync();
+        await _virtualHosts.InsertManyAsync(hostEntities);
 
         await _pages.DeleteAllAsync();
         await _pages.InsertManyAsync(pageEntities);
@@ -207,10 +232,30 @@ public class BackupAppService : IBackupAppService
         return new BackupSummaryDto(0, 0, 0, items.Count);
     }
 
-    private static void ValidatePages(List<PageDto> pages)
+    private static void ValidateVirtualHosts(List<VirtualHostDto> hosts)
     {
-        var slugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var homeCount = 0;
+        var domains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var h in hosts)
+        {
+            var normalized = VirtualHostValidator.Normalize(h.Domain);
+            if (normalized is null || !VirtualHostValidator.IsValid(h.Domain))
+                throw new DomainValidationException("invalid_backup",
+                    $"Некорректный домен virtual host '{h.Domain}' в бэкапе", 400);
+            if (!domains.Add(normalized))
+                throw new DomainValidationException("invalid_backup",
+                    $"Дублирующийся виртуальный хост '{normalized}' в бэкапе", 400);
+        }
+    }
+
+    private static void ValidatePages(List<PageDto> pages, List<VirtualHostDto> hosts)
+    {
+        var knownDomains = hosts
+            .Select(h => VirtualHostValidator.Normalize(h.Domain))
+            .Where(d => d is not null)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var pageKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var homeCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var p in pages)
         {
@@ -218,15 +263,25 @@ public class BackupAppService : IBackupAppService
                 throw new DomainValidationException("invalid_backup", "Страница без slug в бэкапе", 400);
             if (p.Root is null)
                 throw new DomainValidationException("invalid_backup", $"Страница '{p.Slug}' без блочного дерева", 400);
-            if (!slugs.Add(p.Slug))
-                throw new DomainValidationException("invalid_backup",
-                    $"Дублирующийся slug '{p.Slug}' в бэкапе", 400);
-            if (p.IsHome) homeCount++;
-        }
 
-        if (homeCount > 1)
-            throw new DomainValidationException("invalid_backup",
-                "Несколько страниц помечены как домашняя (isHome)", 400);
+            var domain = VirtualHostValidator.Normalize(p.Domain);
+            if (domain is not null && !knownDomains.Contains(domain))
+                throw new DomainValidationException("invalid_backup",
+                    $"Страница '{p.Slug}' привязана к незарегистрированному домену '{domain}'", 400);
+
+            var key = $"{domain ?? "default"}/{p.Slug}";
+            if (!pageKeys.Add(key))
+                throw new DomainValidationException("invalid_backup",
+                    $"Дублирующийся slug '{p.Slug}' в зоне '{domain ?? "default"}' в бэкапе", 400);
+
+            var zone = domain ?? "default";
+            if (p.IsHome)
+                homeCounts[zone] = homeCounts.GetValueOrDefault(zone) + 1;
+
+            if (homeCounts.GetValueOrDefault(zone) > 1)
+                throw new DomainValidationException("invalid_backup",
+                    $"Несколько домашних страниц в зоне '{zone}' в бэкапе", 400);
+        }
     }
 
     private static void ValidateForms(List<FormFullDto> forms)

@@ -22,6 +22,7 @@ export function AdminLayout() {
           <a href="/admin/submissions" className="block rounded px-3 py-2 hover:bg-gray-200">{t('nav.submissions')}</a>
           <a href="/admin/media" className="block rounded px-3 py-2 hover:bg-gray-200">{t('nav.media')}</a>
           <a href="/admin/settings" className="block rounded px-3 py-2 hover:bg-gray-200">{t('nav.settings')}</a>
+          <a href="/admin/domains" className="block rounded px-3 py-2 hover:bg-gray-200">{t('nav.domains')}</a>
           <a href="/admin/change-password" className="block rounded px-3 py-2 hover:bg-gray-200">{t('nav.changePassword')}</a>
         </nav>
         <button

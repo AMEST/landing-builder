@@ -98,6 +98,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPublicPagesAppService, PublicPagesAppService>();
         services.AddScoped<ISpaMetaAppService, SpaMetaAppService>();
         services.AddScoped<IBackupAppService, BackupAppService>();
+        services.AddScoped<IVirtualHostsAppService, VirtualHostsAppService>();
         services.AddMemoryCache();
 
         services.AddScoped<IAuthService, AuthService>();

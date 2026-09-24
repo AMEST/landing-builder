@@ -15,6 +15,7 @@ export interface Page {
   id: string;
   slug: string;
   title: string;
+  domain: string | null;
   status: 'draft' | 'published';
   isHome: boolean;
   createdAt: string;
@@ -28,11 +29,19 @@ export interface PageSummary {
   id: string;
   slug: string;
   title: string;
+  domain: string | null;
   status: 'draft' | 'published';
   isHome: boolean;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
+}
+
+export interface VirtualHost {
+  id: string;
+  domain: string;
+  createdAt: string;
+  pagesCount: number;
 }
 
 export interface UserInfo {

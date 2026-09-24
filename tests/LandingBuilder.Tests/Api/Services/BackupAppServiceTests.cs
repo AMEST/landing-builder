@@ -14,6 +14,7 @@ namespace LandingBuilder.Tests.Api.Services;
 public class BackupAppServiceTests
 {
     private readonly IPageRepository _pages = A.Fake<IPageRepository>();
+    private readonly IVirtualHostRepository _hosts = A.Fake<IVirtualHostRepository>();
     private readonly IFormRepository _forms = A.Fake<IFormRepository>();
     private readonly ISubmissionRepository _submissions = A.Fake<ISubmissionRepository>();
     private readonly ISiteSettingsRepository _settings = A.Fake<ISiteSettingsRepository>();
@@ -23,22 +24,26 @@ public class BackupAppServiceTests
     public BackupAppServiceTests()
     {
         _sut = new BackupAppService(
-            _pages, _forms, _submissions, _settings, _media,
+            _pages, _hosts, _forms, _submissions, _settings, _media,
             Options.Create(new BackupOptions { MaxContentMb = 1, MaxMediaMb = 1 }));
     }
 
     private static BlockDto Block() => new("root", "section", new Dictionary<string, object>());
-    private static PageDto PageDto(string slug = "home", bool isHome = false, BlockDto? root = null) =>
-        new("507f1f77bcf86cd799439011", slug, "Title", "draft", isHome,
+    private static PageDto PageDto(string slug = "home", string? domain = null, bool isHome = false, BlockDto? root = null) =>
+        new("507f1f77bcf86cd799439011", slug, "Title", domain, "draft", isHome,
             DateTime.UtcNow, DateTime.UtcNow, null, null, root ?? Block());
+    private static VirtualHostDto HostDto(string domain = "example.com") =>
+        new("507f1f77bcf86cd799439012", domain, DateTime.UtcNow, 0);
     private static FormFullDto FormDto(string id = "form-1") =>
         new(id, "Form", DateTime.UtcNow,
             new List<FormFieldDto> { new("name", "Name", "text", true, null, null, null) },
             "Send", "Thanks", null, null);
 
     private static BackupContentDto Content(
-        List<PageDto>? pages = null, List<FormFullDto>? forms = null, string version = "1") =>
+        List<PageDto>? pages = null, List<FormFullDto>? forms = null,
+        List<VirtualHostDto>? hosts = null, string version = "1") =>
         new(version, DateTime.UtcNow, null,
+            hosts ?? new List<VirtualHostDto>(),
             pages ?? new List<PageDto> { PageDto() },
             forms ?? new List<FormFullDto> { FormDto() },
             new List<BackupSubmissionDto>());
@@ -68,9 +73,10 @@ public class BackupAppServiceTests
     public async Task ShouldExportContentJson_WhenRequested()
     {
         A.CallTo(() => _settings.GetAsync()).Returns(new SiteSettings { Id = "s", SiteTitle = "Title" });
+        A.CallTo(() => _hosts.GetAllAsync()).Returns(new List<VirtualHost> { new() { Id = "vh", Domain = "example.com" } });
         A.CallTo(() => _pages.GetAllAsync()).Returns(new List<Page>
         {
-            new() { Id = "p1", Slug = "home", Title = "Home", Root = new BlockNode { Id = "r", Type = "section" } }
+            new() { Id = "p1", Slug = "home", Domain = "example.com", Title = "Home", Root = new BlockNode { Id = "r", Type = "section" } }
         });
         A.CallTo(() => _forms.GetAllAsync()).Returns(new List<Form> { new() { Id = "f1", Name = "Form" } });
         A.CallTo(() => _submissions.GetAllAsync(null, null, null, null))
@@ -83,7 +89,10 @@ public class BackupAppServiceTests
         var content = JsonSerializer.Deserialize<BackupContentDto>(result.Content,
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         content!.SchemaVersion.Should().Be("1");
+        content.VirtualHosts.Should().HaveCount(1);
+        content.VirtualHosts[0].Domain.Should().Be("example.com");
         content.Pages.Should().HaveCount(1);
+        content.Pages[0].Domain.Should().Be("example.com");
         content.Forms.Should().HaveCount(1);
         content.Submissions.Should().HaveCount(1);
     }
@@ -151,6 +160,23 @@ public class BackupAppServiceTests
     }
 
     [Fact]
+    public async Task ShouldFailImport_WhenDuplicateDomainSlug()
+    {
+        var hosts = new List<VirtualHostDto> { HostDto("example.com") };
+        var pages = new List<PageDto>
+        {
+            PageDto("about", "example.com"),
+            PageDto("about", "example.com")
+        };
+        var content = Content(pages: pages, hosts: hosts);
+
+        var act = () => _sut.ImportContentAsync("user", Json(content));
+
+        var ex = (await act.Should().ThrowAsync<DomainValidationException>()).Which;
+        ex.Message.Should().Contain("Дублирующийся slug");
+    }
+
+    [Fact]
     public async Task ShouldThrow_WhenMultipleHomePages()
     {
         var content = Content(pages: new List<PageDto> { PageDto("a", isHome: true), PageDto("b", isHome: true) });
@@ -158,7 +184,96 @@ public class BackupAppServiceTests
         var act = () => _sut.ImportContentAsync("user", Json(content));
 
         var ex = (await act.Should().ThrowAsync<DomainValidationException>()).Which;
-        ex.Message.Should().Contain("домашняя");
+        ex.Message.Should().Contain("Несколько домашних страниц");
+    }
+
+    [Fact]
+    public async Task ShouldFailImport_WhenMultipleHomesInDomainZone()
+    {
+        var hosts = new List<VirtualHostDto> { HostDto("example.com") };
+        var pages = new List<PageDto>
+        {
+            PageDto("a", "example.com", isHome: true),
+            PageDto("a2", "example.com", isHome: true)
+        };
+        var content = Content(pages: pages, hosts: hosts);
+
+        var act = () => _sut.ImportContentAsync("user", Json(content));
+
+        var ex = (await act.Should().ThrowAsync<DomainValidationException>()).Which;
+        ex.Message.Should().Contain("Несколько домашних страниц");
+    }
+
+    [Fact]
+    public async Task ShouldFailImport_WhenUnknownDomainReferenced()
+    {
+        var pages = new List<PageDto> { PageDto("about", "example.com") };
+        var content = Content(pages: pages);
+
+        var act = () => _sut.ImportContentAsync("user", Json(content));
+
+        var ex = (await act.Should().ThrowAsync<DomainValidationException>()).Which;
+        ex.Message.Should().Contain("незарегистрированному");
+    }
+
+    [Fact]
+    public async Task ShouldFailImport_WhenInvalidVirtualHostDomain()
+    {
+        var hosts = new List<VirtualHostDto> { HostDto("http://example.com") };
+        var content = Content(hosts: hosts);
+
+        var act = () => _sut.ImportContentAsync("user", Json(content));
+
+        var ex = (await act.Should().ThrowAsync<DomainValidationException>()).Which;
+        ex.Message.Should().Contain("Некорректный домен");
+    }
+
+    [Fact]
+    public async Task ShouldImportEmptyDomain_AsDefaultZone()
+    {
+        var content = Content(pages: new List<PageDto> { PageDto("about", domain: "") });
+        IReadOnlyCollection<Page>? inserted = null;
+        A.CallTo(() => _pages.InsertManyAsync(A<IReadOnlyCollection<Page>>._))
+            .Invokes((IReadOnlyCollection<Page> items) => inserted = items);
+
+        await _sut.ImportContentAsync("user", Json(content));
+
+        inserted.Should().NotBeNull();
+        inserted!.Single().Domain.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ShouldCanonicalizePageDomain_WhenImporting()
+    {
+        var hosts = new List<VirtualHostDto> { HostDto("example.com") };
+        var content = Content(
+            pages: new List<PageDto> { PageDto("about", domain: "Example.COM.") },
+            hosts: hosts);
+        IReadOnlyCollection<Page>? inserted = null;
+        A.CallTo(() => _pages.InsertManyAsync(A<IReadOnlyCollection<Page>>._))
+            .Invokes((IReadOnlyCollection<Page> items) => inserted = items);
+
+        await _sut.ImportContentAsync("user", Json(content));
+
+        inserted.Should().NotBeNull();
+        inserted!.Single().Domain.Should().Be("example.com");
+    }
+
+    [Fact]
+    public async Task ShouldCanonicalizeHostDomain_WhenImporting()
+    {
+        var hosts = new List<VirtualHostDto> { HostDto("Example.COM.") };
+        var content = Content(
+            pages: new List<PageDto> { PageDto("about", domain: "example.com") },
+            hosts: hosts);
+        IReadOnlyCollection<VirtualHost>? inserted = null;
+        A.CallTo(() => _hosts.InsertManyAsync(A<IReadOnlyCollection<VirtualHost>>._))
+            .Invokes((IReadOnlyCollection<VirtualHost> items) => inserted = items);
+
+        await _sut.ImportContentAsync("user", Json(content));
+
+        inserted.Should().NotBeNull();
+        inserted!.Single().Domain.Should().Be("example.com");
     }
 
     [Fact]
@@ -195,10 +310,38 @@ public class BackupAppServiceTests
 
         result.Pages.Should().Be(2);
         result.Forms.Should().Be(1);
+        A.CallTo(() => _hosts.DeleteAllAsync()).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _hosts.InsertManyAsync(A<IReadOnlyCollection<VirtualHost>>._)).MustHaveHappenedOnceExactly();
         A.CallTo(() => _pages.DeleteAllAsync()).MustHaveHappenedOnceExactly();
         A.CallTo(() => _pages.InsertManyAsync(A<IReadOnlyCollection<Page>>._)).MustHaveHappenedOnceExactly();
         A.CallTo(() => _forms.DeleteAllAsync()).MustHaveHappenedOnceExactly();
         A.CallTo(() => _submissions.DeleteAllAsync()).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task ShouldRoundTripVirtualHosts_WhenExportingAndImporting()
+    {
+        A.CallTo(() => _hosts.GetAllAsync()).Returns(new List<VirtualHost> { new() { Id = "vh", Domain = "example.com" } });
+        A.CallTo(() => _pages.GetAllAsync()).Returns(new List<Page>
+        {
+            new() { Id = "p1", Slug = "about", Domain = "example.com", Title = "About", Root = new BlockNode { Id = "r", Type = "section" } }
+        });
+        A.CallTo(() => _forms.GetAllAsync()).Returns(new List<Form>());
+        A.CallTo(() => _submissions.GetAllAsync(null, null, null, null)).Returns(new List<Submission>());
+
+        var exported = await _sut.ExportContentAsync("user");
+        var roundTrip = JsonSerializer.Deserialize<BackupContentDto>(exported.Content,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        var result = await _sut.ImportContentAsync("user", exported.Content);
+
+        roundTrip!.VirtualHosts.Should().HaveCount(1);
+        roundTrip.VirtualHosts[0].Domain.Should().Be("example.com");
+        result.Pages.Should().Be(1);
+        A.CallTo(() => _hosts.DeleteAllAsync()).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _hosts.InsertManyAsync(A<IReadOnlyCollection<VirtualHost>>._))
+            .WhenArgumentsMatch(args => ((IReadOnlyCollection<VirtualHost>)args[0]!).Single().Domain == "example.com")
+            .MustHaveHappenedOnceExactly();
     }
 
     [Fact]

@@ -11,6 +11,7 @@ import { FormsList } from '../features/forms/FormsList';
 import { FormEditor } from '../features/forms/FormEditor';
 import { SubmissionsTable } from '../features/submissions/SubmissionsTable';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { VirtualHostsSection } from '../features/virtualHosts/VirtualHostsSection';
 import { ChangePasswordPage } from '../pages/Admin/ChangePasswordPage';
 import { RequireAuth } from './RequireAuth';
 import { t } from '../i18n';
@@ -58,6 +59,7 @@ export const router = createBrowserRouter([
       { path: 'submissions', element: <SubmissionsTable /> },
       { path: 'media', element: <MediaLibrary /> },
       { path: 'settings', element: <SettingsPage /> },
+      { path: 'domains', element: <VirtualHostsSection /> },
       { path: 'change-password', element: <ChangePasswordPage /> },
       { path: '*', element: <div>{t('nav.inDevelopment')}</div> },
     ],

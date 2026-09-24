@@ -58,6 +58,7 @@ export function PagesList() {
             <tr>
               <th className="px-4 py-2">{t('pages.colName')}</th>
               <th className="px-4 py-2">Slug</th>
+              <th className="px-4 py-2">{t('pages.colDomain')}</th>
               <th className="px-4 py-2">{t('pages.colStatus')}</th>
               <th className="px-4 py-2">{t('pages.colHome')}</th>
               <th className="px-4 py-2">{t('pages.colUpdated')}</th>
@@ -73,6 +74,15 @@ export function PagesList() {
                   </Link>
                 </td>
                 <td className="px-4 py-2 font-mono text-gray-500">/{page.slug}</td>
+                <td className="px-4 py-2">
+                  {page.domain ? (
+                    <span className="font-mono text-xs text-gray-600">{page.domain}</span>
+                  ) : (
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                      {t('pages.defaultZone')}
+                    </span>
+                  )}
+                </td>
                 <td className="px-4 py-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${page.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
                     {page.status === 'published' ? t('pages.status.published') : t('pages.status.draft')}

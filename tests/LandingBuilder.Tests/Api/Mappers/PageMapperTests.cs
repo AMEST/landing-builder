@@ -10,6 +10,7 @@ public class PageMapperTests
     {
         Id = "507f1f77bcf86cd799439011",
         Slug = "my-page",
+        Domain = "example.com",
         Title = "My Page",
         Status = "published",
         IsHome = true,
@@ -38,6 +39,7 @@ public class PageMapperTests
 
         dto.Id.Should().Be(page.Id);
         dto.Slug.Should().Be("my-page");
+        dto.Domain.Should().Be("example.com");
         dto.Title.Should().Be("My Page");
         dto.Status.Should().Be("published");
         dto.IsHome.Should().BeTrue();
@@ -61,6 +63,15 @@ public class PageMapperTests
     }
 
     [Fact]
+    public void ShouldLeaveDomainNull_WhenPageHasNoDomain()
+    {
+        var page = CreatePage();
+        page.Domain = null;
+
+        page.ToDto().Domain.Should().BeNull();
+    }
+
+    [Fact]
     public void ShouldMapSummaryFields_WhenMappingPageToSummary()
     {
         var page = CreatePage();
@@ -69,6 +80,7 @@ public class PageMapperTests
 
         summary.Id.Should().Be(page.Id);
         summary.Slug.Should().Be(page.Slug);
+        summary.Domain.Should().Be("example.com");
         summary.Title.Should().Be(page.Title);
         summary.Status.Should().Be(page.Status);
         summary.IsHome.Should().BeTrue();
@@ -93,7 +105,7 @@ public class PageMapperTests
     public void ShouldMapDtoBackToModel_WhenMappingPageDtoToEntity()
     {
         var dto = new PageDto(
-            "id-1", "slug", "title", "draft", false,
+            "id-1", "slug", "title", "example.com", "draft", false,
             DateTime.UtcNow, DateTime.UtcNow, null, null,
             new BlockDto("root", "section", new Dictionary<string, object> { ["a"] = "b" }));
 
@@ -101,6 +113,7 @@ public class PageMapperTests
 
         entity.Id.Should().Be("id-1");
         entity.Slug.Should().Be("slug");
+        entity.Domain.Should().Be("example.com");
         entity.Status.Should().Be("draft");
         entity.Root.Type.Should().Be("section");
         entity.Root.Props["a"].Should().Be("b");

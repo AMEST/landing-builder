@@ -9,22 +9,24 @@ namespace LandingBuilder.Tests.Api.Services;
 public class PagesAppServiceTests
 {
     private readonly IPageRepository _repo = A.Fake<IPageRepository>();
+    private readonly IVirtualHostRepository _hosts = A.Fake<IVirtualHostRepository>();
     private readonly PagesAppService _sut;
 
-    public PagesAppServiceTests() => _sut = new PagesAppService(_repo);
+    public PagesAppServiceTests() => _sut = new PagesAppService(_repo, _hosts);
 
-    private static Page Page(string id = "p1", string slug = "slug", string status = "draft", bool isHome = false) => new()
+    private static Page Page(string id = "p1", string slug = "slug", string? domain = null, string status = "draft", bool isHome = false) => new()
     {
         Id = id,
         Slug = slug,
+        Domain = domain,
         Title = "Title",
         Status = status,
         IsHome = isHome,
         Root = new BlockNode { Id = "root", Type = "section" }
     };
 
-    private static UpdatePageRequest UpdateRequest(string slug = "valid-slug", BlockDto? root = null) =>
-        new("Title", slug, "draft", null, root ?? new BlockDto("root", "section", new Dictionary<string, object>()));
+    private static UpdatePageRequest UpdateRequest(string slug = "valid-slug", string? domain = null, BlockDto? root = null) =>
+        new("Title", slug, "draft", domain, null, root ?? new BlockDto("root", "section", new Dictionary<string, object>()));
 
     private static async Task<DomainValidationException> ThrowAsync(Func<Task> act) =>
         await Assert.ThrowsAsync<DomainValidationException>(act);
@@ -80,9 +82,72 @@ public class PagesAppServiceTests
     [Fact]
     public async Task ShouldThrow_WhenCreateSlugAlreadyExists()
     {
-        A.CallTo(() => _repo.SlugExistsAsync("taken")).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("taken", null)).Returns(true);
 
         var ex = await ThrowAsync(() => _sut.CreateAsync("user", new CreatePageRequest("taken", "Title")));
+
+        ex.Code.Should().Be("slug_exists");
+        ex.StatusCode.Should().Be(409);
+    }
+
+    [Fact]
+    public async Task ShouldThrow_WhenCreateDomainIsInvalid()
+    {
+        var ex = await ThrowAsync(() => _sut.CreateAsync("user", new CreatePageRequest("valid-slug", "Title", "http://example.com")));
+
+        ex.Code.Should().Be("invalid_domain");
+    }
+
+    [Fact]
+    public async Task ShouldThrow_WhenCreateDomainIsUnknown()
+    {
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).Returns(false);
+
+        var ex = await ThrowAsync(() => _sut.CreateAsync("user", new CreatePageRequest("valid-slug", "Title", "example.com")));
+
+        ex.Code.Should().Be("unknown_domain");
+        ex.StatusCode.Should().Be(409);
+    }
+
+    [Fact]
+    public async Task ShouldCreateInDomainZone_WhenDomainIsRegistered()
+    {
+        Page? created = null;
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("new-page", "example.com")).Returns(false);
+        A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
+
+        var result = await _sut.CreateAsync("user", new CreatePageRequest("new-page", "New", "Example.COM"));
+
+        created!.Domain.Should().Be("example.com");
+        created.Slug.Should().Be("new-page");
+        result.Domain.Should().Be("example.com");
+    }
+
+    [Fact]
+    public async Task ShouldCreateSameSlug_OnDifferentDomains()
+    {
+        Page? created = null;
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("about", null)).Returns(false);
+        A.CallTo(() => _repo.SlugExistsAsync("about", "example.com")).Returns(false);
+        A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
+
+        await _sut.CreateAsync("user", new CreatePageRequest("about", "Default"));
+        await _sut.CreateAsync("user", new CreatePageRequest("about", "Domain", "example.com"));
+
+        A.CallTo(() => _repo.SlugExistsAsync("about", null)).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _repo.SlugExistsAsync("about", "example.com")).MustHaveHappenedOnceExactly();
+        created!.Domain.Should().Be("example.com");
+    }
+
+    [Fact]
+    public async Task ShouldRejectDuplicateSlug_InSameDomainZone()
+    {
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("about", "example.com")).Returns(true);
+
+        var ex = await ThrowAsync(() => _sut.CreateAsync("user", new CreatePageRequest("about", "Title", "example.com")));
 
         ex.Code.Should().Be("slug_exists");
         ex.StatusCode.Should().Be(409);
@@ -92,7 +157,7 @@ public class PagesAppServiceTests
     public async Task ShouldCreateDraftWithRootBlock_WhenRequestIsValid()
     {
         Page? created = null;
-        A.CallTo(() => _repo.SlugExistsAsync(A<string>._)).Returns(false);
+        A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
         A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
 
         var result = await _sut.CreateAsync("user", new CreatePageRequest("new-page", "New"));
@@ -202,14 +267,14 @@ public class PagesAppServiceTests
     [Fact]
     public async Task ShouldDelegateToRepository_WhenSettingHome()
     {
-        var home = Page("p1", "slug", "published", true);
-        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page());
-        A.CallTo(() => _repo.SetHomeAsync("p1")).Returns(home);
+        var home = Page("p1", "slug", "example.com", "published", true);
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page(domain: "example.com"));
+        A.CallTo(() => _repo.SetHomeAsync("p1", "example.com")).Returns(home);
 
         var result = await _sut.SetHomeAsync("user", "p1");
 
         result!.IsHome.Should().BeTrue();
-        A.CallTo(() => _repo.SetHomeAsync("p1")).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _repo.SetHomeAsync("p1", "example.com")).MustHaveHappenedOnceExactly();
     }
 
     [Fact]
@@ -221,11 +286,56 @@ public class PagesAppServiceTests
     }
 
     [Fact]
+    public async Task ShouldAllowMoveHome_WhenTargetZoneHasNoHome()
+    {
+        var home = Page("p1", "home", status: "published", isHome: true);
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(home);
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("home", "example.com")).Returns(false);
+        A.CallTo(() => _repo.GetHomeAsync("example.com")).Returns((Page?)null);
+
+        var result = await _sut.UpdateAsync("user", "p1", UpdateRequest("home", "example.com"));
+
+        result.Should().NotBeNull();
+        home.Domain.Should().Be("example.com");
+        home.IsHome.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ShouldThrow_WhenMovingHomeToZoneWithExistingHome()
+    {
+        var home = Page("p1", "home", status: "published", isHome: true);
+        var existing = Page("p2", "welcome", "example.com", "published", true);
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(home);
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("home", "example.com")).Returns(false);
+        A.CallTo(() => _repo.GetHomeAsync("example.com")).Returns(existing);
+
+        var ex = await ThrowAsync(() => _sut.UpdateAsync("user", "p1", UpdateRequest("home", "example.com")));
+
+        ex.Code.Should().Be("domain_has_home");
+        ex.StatusCode.Should().Be(409);
+    }
+
+    [Fact]
+    public async Task ShouldTreatEmptyDomain_AsDefaultZone_WhenMovingBack()
+    {
+        var page = Page("p1", "about", "example.com", "draft");
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(page);
+        A.CallTo(() => _repo.SlugExistsAsync("about", null)).Returns(false);
+
+        var result = await _sut.UpdateAsync("user", "p1", UpdateRequest("about", ""));
+
+        result!.Domain.Should().BeNull();
+        page.Domain.Should().BeNull();
+    }
+
+    [Fact]
     public async Task ShouldCreateCopyWithSuffixSlug_WhenDuplicating()
     {
         Page? created = null;
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page(slug: "original"));
-        A.CallTo(() => _repo.SlugExistsAsync(A<string>._)).Returns(false);
+        A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
         A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
 
         var result = await _sut.DuplicateAsync("user", "p1");
@@ -233,7 +343,20 @@ public class PagesAppServiceTests
         created!.Slug.Should().Be("original-2");
         created.Title.Should().Contain("копия");
         created.Status.Should().Be("draft");
-        result.Slug.Should().Be("original-2");
+        result!.Slug.Should().Be("original-2");
+    }
+
+    [Fact]
+    public async Task ShouldKeepDomain_WhenDuplicating()
+    {
+        Page? created = null;
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page(slug: "original", domain: "example.com"));
+        A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
+        A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
+
+        await _sut.DuplicateAsync("user", "p1");
+
+        created!.Domain.Should().Be("example.com");
     }
 
     [Fact]
@@ -241,8 +364,8 @@ public class PagesAppServiceTests
     {
         Page? created = null;
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page(slug: "original"));
-        A.CallTo(() => _repo.SlugExistsAsync("original-2")).Returns(true);
-        A.CallTo(() => _repo.SlugExistsAsync("original-3")).Returns(false);
+        A.CallTo(() => _repo.SlugExistsAsync("original-2", null)).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("original-3", null)).Returns(false);
         A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
 
         await _sut.DuplicateAsync("user", "p1");
@@ -257,7 +380,7 @@ public class PagesAppServiceTests
         var original = Page();
         original.Root.Children = new List<BlockNode> { new() { Id = "c", Type = "text" } };
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(original);
-        A.CallTo(() => _repo.SlugExistsAsync(A<string>._)).Returns(false);
+        A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
         A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
 
         await _sut.DuplicateAsync("user", "p1");
@@ -315,12 +438,12 @@ public class PagesAppServiceTests
     [Fact]
     public async Task ShouldSwapIdentityAndArchiveTarget_WhenReplacing()
     {
-        var source = Page("source", "source-slug", "draft");
-        var target = Page("target", "target-slug", "published", isHome: true);
+        var source = Page("source", "source-slug", status: "draft");
+        var target = Page("target", "target-slug", status: "published", isHome: true);
         target.Seo = new SeoData { Title = "target-seo" };
         A.CallTo(() => _repo.GetByIdAsync("source")).Returns(source);
         A.CallTo(() => _repo.GetByIdAsync("target")).Returns(target);
-        A.CallTo(() => _repo.SlugExistsAsync(A<string>._)).Returns(false);
+        A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
 
         var result = await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { TargetId = "target" });
 
@@ -332,6 +455,21 @@ public class PagesAppServiceTests
         target.Status.Should().Be("draft");
         target.IsHome.Should().BeFalse();
         result!.Slug.Should().Be("target-slug");
+    }
+
+    [Fact]
+    public async Task ShouldTakeOverDomain_WhenReplacing()
+    {
+        var source = Page("source", "source-slug");
+        var target = Page("target", "target-slug", "example.com", "published");
+        A.CallTo(() => _repo.GetByIdAsync("source")).Returns(source);
+        A.CallTo(() => _repo.GetByIdAsync("target")).Returns(target);
+        A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
+
+        await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { TargetId = "target" });
+
+        source.Domain.Should().Be("example.com");
+        target.Domain.Should().Be("example.com");
     }
 
     [Fact]
