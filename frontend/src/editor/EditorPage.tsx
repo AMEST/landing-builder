@@ -113,6 +113,13 @@ function Toolbar() {
     : dirty ? t('editor.status.unsaved')
     : '';
 
+  const publishedUrl = (d: string | null, s: string) => {
+    const { protocol, hostname, port } = window.location;
+    const host = d ?? hostname;
+    const portPart = port ? `:${port}` : '';
+    return `${protocol}//${host}${portPart}/${s}`;
+  };
+
   const publish = async () => {
     const s = useEditor.getState();
     if (!s.pageId) return;
@@ -171,7 +178,7 @@ function Toolbar() {
           </a>
         )}
         <a
-          href={`/${slug}`}
+          href={publishedUrl(domain, slug)}
           target="_blank"
           rel="noreferrer"
           className="rounded border px-3 py-1 text-xs hover:bg-gray-50"
