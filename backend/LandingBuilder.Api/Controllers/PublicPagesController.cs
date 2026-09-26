@@ -25,11 +25,14 @@ public class PublicPagesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PageDto>> GetHome()
-        => await _pages.GetHomeAsync() is { } page ? Ok(page) : NotFound();
+        => await _pages.GetHomeAsync(CurrentHost()) is { } page ? Ok(page) : NotFound();
 
     [HttpGet("{slug}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PageDto>> GetBySlug(string slug)
-        => await _pages.GetBySlugAsync(slug) is { } page ? Ok(page) : NotFound();
+        => await _pages.GetBySlugAsync(slug, CurrentHost()) is { } page ? Ok(page) : NotFound();
+
+    private string CurrentHost() =>
+        Request.Host.Host ?? string.Empty;
 }

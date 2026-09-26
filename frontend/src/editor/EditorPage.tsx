@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../shared/api';
 import { useAdminPageTitle } from '../shared/usePageTitle';
-import type { Page } from '../shared/types';
+import type { Page, VirtualHost } from '../shared/types';
 import { FullPageLoader } from '../shared/ui/FullPageLoader';
 import { useEditor } from './store';
 import { EditorCanvas } from './Canvas';
@@ -98,7 +98,13 @@ function CanvasHost() {
 
 function Toolbar() {
   const t = useT();
-  const { pageId, title, slug, status, saving, dirty, setMeta, undo, redo } = useEditor();
+  const { pageId, title, slug, domain, status, saving, dirty, setMeta, undo, redo } = useEditor();
+
+  const { data: virtualHosts } = useQuery({
+    queryKey: ['virtual-hosts'],
+    queryFn: () => api.get<VirtualHost[]>('/virtual-hosts'),
+    staleTime: 60_000,
+  });
 
   const statusLabel =
     saving === 'saving' ? t('editor.status.saving')
@@ -106,6 +112,13 @@ function Toolbar() {
     : saving === 'error' ? t('editor.status.error')
     : dirty ? t('editor.status.unsaved')
     : '';
+
+  const publishedUrl = (d: string | null, s: string) => {
+    const { protocol, hostname, port } = window.location;
+    const host = d ?? hostname;
+    const portPart = port ? `:${port}` : '';
+    return `${protocol}//${host}${portPart}/${s}`;
+  };
 
   const publish = async () => {
     const s = useEditor.getState();
@@ -132,6 +145,19 @@ function Toolbar() {
         value={slug}
         onChange={(e) => setMeta({ slug: e.target.value })}
       />
+      <select
+        className="max-w-[220px] rounded border px-2 py-1 text-sm text-gray-600"
+        value={domain ?? ''}
+        onChange={(e) => setMeta({ domain: e.target.value || null })}
+        title={t('pages.createModal.domainHint')}
+      >
+        <option value="">{t('pages.createModal.domainDefault')}</option>
+        {virtualHosts?.map((host) => (
+          <option key={host.id} value={host.domain}>
+            {host.domain}
+          </option>
+        ))}
+      </select>
       <span className={`rounded-full px-2 py-0.5 text-xs ${status === 'published' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
         {status}
       </span>
@@ -152,7 +178,7 @@ function Toolbar() {
           </a>
         )}
         <a
-          href={`/${slug}`}
+          href={publishedUrl(domain, slug)}
           target="_blank"
           rel="noreferrer"
           className="rounded border px-3 py-1 text-xs hover:bg-gray-50"
@@ -180,6 +206,7 @@ async function saveNow() {
     await api.put(`/pages/${s.pageId}`, {
       title: s.title,
       slug: s.slug,
+      domain: s.domain,
       status: s.status,
       seo: null,
       root: s.tree,

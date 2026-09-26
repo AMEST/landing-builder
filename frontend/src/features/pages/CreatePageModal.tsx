@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
-import type { PageSummary } from '../../shared/types';
+import type { PageSummary, VirtualHost } from '../../shared/types';
 import { useT } from '../../i18n';
 
 export function CreatePageModal({ onClose }: { onClose: () => void }) {
@@ -11,9 +11,16 @@ export function CreatePageModal({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
+  const [domain, setDomain] = useState('');
+
+  const { data: virtualHosts } = useQuery({
+    queryKey: ['virtual-hosts'],
+    queryFn: () => api.get<VirtualHost[]>('/virtual-hosts'),
+    staleTime: 60_000,
+  });
 
   const mutation = useMutation({
-    mutationFn: () => api.post<PageSummary>('/pages', { title, slug }),
+    mutationFn: () => api.post<PageSummary>('/pages', { title, slug, domain: domain || null }),
     onSuccess: (page) => {
       void qc.invalidateQueries({ queryKey: ['pages'] });
       navigate(`/admin/editor/${page.id}`);
@@ -56,6 +63,22 @@ export function CreatePageModal({ onClose }: { onClose: () => void }) {
               placeholder="my-landing"
             />
             <p className="mt-1 text-xs text-gray-400">{t('pages.createModal.slugHint')}</p>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm text-gray-600">{t('pages.createModal.domain')}</label>
+            <select
+              value={domain}
+              onChange={(e) => setDomain(e.target.value)}
+              className="w-full rounded border px-3 py-2 text-sm"
+            >
+              <option value="">{t('pages.createModal.domainDefault')}</option>
+              {virtualHosts?.map((host) => (
+                <option key={host.id} value={host.domain}>
+                  {host.domain}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-gray-400">{t('pages.createModal.domainHint')}</p>
           </div>
           {mutation.isError && (
             <p className="text-sm text-red-500">{t('pages.createModal.error')}</p>

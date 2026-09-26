@@ -14,6 +14,7 @@ public static class DataServiceCollectionExtensions
         services.AddScoped<ISubmissionRepository, SubmissionRepository>();
         services.AddScoped<IMediaRepository, MediaRepository>();
         services.AddScoped<ISiteSettingsRepository, SiteSettingsRepository>();
+        services.AddScoped<IVirtualHostRepository, VirtualHostRepository>();
         return services;
     }
 }

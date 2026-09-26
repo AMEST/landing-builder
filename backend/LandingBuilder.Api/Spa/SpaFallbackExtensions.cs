@@ -45,7 +45,8 @@ public static class SpaFallbackExtensions
     private static async Task ServePatchedIndexAsync(HttpContext ctx)
     {
         var html = await GetIndexHtmlAsync(ctx);
-        var meta = await ctx.RequestServices.GetRequiredService<ISpaMetaAppService>().GetForPathAsync(ctx.Request.Path.Value ?? "/");
+        var meta = await ctx.RequestServices.GetRequiredService<ISpaMetaAppService>()
+            .GetForPathAsync(ctx.Request.Host.Host ?? string.Empty, ctx.Request.Path.Value ?? "/");
 
         html = TitleTag.Replace(html, $"<title>{HtmlEncode(meta.Title)}</title>");
         html = html.Replace(MetaMarker, BuildMetaTags(meta, ctx), StringComparison.Ordinal);

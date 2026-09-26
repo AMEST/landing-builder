@@ -4,7 +4,7 @@ namespace LandingBuilder.Api.Services;
 
 public interface IPublicPagesAppService
 {
-    Task<PageDto?> GetHomeAsync();
-    Task<PageDto?> GetBySlugAsync(string slug);
+    Task<PageDto?> GetHomeAsync(string host);
+    Task<PageDto?> GetBySlugAsync(string slug, string host);
     Task<PageDto?> PreviewAsync(string id);
 }

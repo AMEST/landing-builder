@@ -83,6 +83,7 @@ interface EditorState {
   tree: Block | null;
   title: string;
   slug: string;
+  domain: string | null;
   status: string;
   selectedId: string | null;
   activeParentId: string | null;
@@ -95,7 +96,7 @@ interface EditorState {
   load: (page: Page) => void;
   select: (id: string | null) => void;
   updateBlock: (id: string, props: Record<string, unknown>) => void;
-  setMeta: (patch: Partial<Pick<EditorState, 'title' | 'slug' | 'status'>>) => void;
+  setMeta: (patch: Partial<Pick<EditorState, 'title' | 'slug' | 'status' | 'domain'>>) => void;
   addBlock: (parentId: string, def: BlockDefinition) => void;
   addTemplate: (parentId: string, tree: Block) => void;
   removeBlock: (id: string) => void;
@@ -150,6 +151,7 @@ export const useEditor = create<EditorState>((set, get) => {
     tree: null,
     title: '',
     slug: '',
+    domain: null,
     status: 'draft',
     selectedId: null,
     activeParentId: null,
@@ -165,6 +167,7 @@ export const useEditor = create<EditorState>((set, get) => {
         tree: clone(page.root),
         title: page.title,
         slug: page.slug,
+        domain: page.domain ?? null,
         status: page.status,
         selectedId: null,
         activeParentId: null,

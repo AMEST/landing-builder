@@ -4,5 +4,5 @@ namespace LandingBuilder.Api.Services;
 
 public interface ISpaMetaAppService
 {
-    Task<SpaMetaDto> GetForPathAsync(string path);
+    Task<SpaMetaDto> GetForPathAsync(string host, string path);
 }
