@@ -60,6 +60,20 @@ public class VirtualHostsAppServiceTests
     }
 
     [Fact]
+    public async Task ShouldAllowWwwAndApex_AsDistinctDomains()
+    {
+        A.CallTo(() => _hosts.CreateAsync(A<VirtualHost>._)).ReturnsNextFromSequence(Host("example.com"), Host("www.example.com"));
+
+        var apex = await _sut.CreateAsync("user", new CreateVirtualHostRequest("example.com"));
+        var www = await _sut.CreateAsync("user", new CreateVirtualHostRequest("www.example.com"));
+
+        apex.Domain.Should().Be("example.com");
+        www.Domain.Should().Be("www.example.com");
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _hosts.DomainExistsAsync("www.example.com")).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
     public async Task ShouldThrow_WhenDomainAlreadyExists()
     {
         A.CallTo(() => _hosts.DomainExistsAsync(Domain)).Returns(true);

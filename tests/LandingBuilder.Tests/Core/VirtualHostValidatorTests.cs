@@ -14,6 +14,7 @@ public class VirtualHostValidatorTests
     [InlineData("https://example.com/page", "example.com")]
     [InlineData("http://example.com", "example.com")]
     [InlineData("sub.shop.example.com", "sub.shop.example.com")]
+    [InlineData("www.example.com", "www.example.com")]
     [InlineData("localhost", "localhost")]
     [InlineData("[::1]:8080", "[::1]")]
     [InlineData("", null)]
@@ -79,5 +80,13 @@ public class VirtualHostValidatorTests
     public void ShouldNormalizeIpv6Literal_WhenPortPresent()
     {
         VirtualHostValidator.Normalize("[2001:db8::1]:8080").Should().Be("[2001:db8::1]");
+    }
+
+    [Fact]
+    public void ShouldTreatWwwAsDistinct_FromApex()
+    {
+        VirtualHostValidator.IsValid("www.example.com").Should().BeTrue();
+        VirtualHostValidator.Normalize("www.example.com").Should().Be("www.example.com");
+        VirtualHostValidator.Normalize("www.example.com").Should().NotBe(VirtualHostValidator.Normalize("example.com"));
     }
 }

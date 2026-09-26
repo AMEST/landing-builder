@@ -318,6 +318,33 @@ public class PagesAppServiceTests
     }
 
     [Fact]
+    public async Task ShouldRejectMove_WhenSlugTakenInTargetZone()
+    {
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page("p1", "about"));
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("about", "example.com")).Returns(true);
+
+        var ex = await ThrowAsync(() => _sut.UpdateAsync("user", "p1", UpdateRequest("about", "example.com")));
+
+        ex.Code.Should().Be("slug_exists");
+        ex.StatusCode.Should().Be(409);
+    }
+
+    [Fact]
+    public async Task ShouldAllowMove_WhenTargetZoneSlugFree()
+    {
+        var page = Page("p1", "about");
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(page);
+        A.CallTo(() => _hosts.DomainExistsAsync("example.com")).Returns(true);
+        A.CallTo(() => _repo.SlugExistsAsync("about", "example.com")).Returns(false);
+
+        var result = await _sut.UpdateAsync("user", "p1", UpdateRequest("about", "example.com"));
+
+        result!.Domain.Should().Be("example.com");
+        page.Domain.Should().Be("example.com");
+    }
+
+    [Fact]
     public async Task ShouldTreatEmptyDomain_AsDefaultZone_WhenMovingBack()
     {
         var page = Page("p1", "about", "example.com", "draft");
