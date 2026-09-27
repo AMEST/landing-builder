@@ -79,9 +79,10 @@ public static class SpaFallbackExtensions
         sb.Append("<meta property=\"og:title\" content=\"").Append(HtmlEncode(meta.Title)).Append("\">\n");
         if (!string.IsNullOrEmpty(meta.Description))
             sb.Append("<meta property=\"og:description\" content=\"").Append(HtmlEncode(meta.Description)).Append("\">\n");
-        if (!string.IsNullOrEmpty(meta.OgImage))
+        var ogImage = ResolveAbsoluteUrl(ctx.Request.Scheme, ctx.Request.Host.ToString(), meta.OgImage);
+        if (!string.IsNullOrEmpty(ogImage))
         {
-            sb.Append("<meta property=\"og:image\" content=\"").Append(HtmlEncode(meta.OgImage)).Append("\">\n");
+            sb.Append("<meta property=\"og:image\" content=\"").Append(HtmlEncode(ogImage)).Append("\">\n");
             sb.Append("<meta property=\"og:image:width\" content=\"1200\">\n");
             sb.Append("<meta property=\"og:image:height\" content=\"630\">\n");
             sb.Append("<meta name=\"twitter:card\" content=\"summary_large_image\">\n");
@@ -101,6 +102,21 @@ public static class SpaFallbackExtensions
 
     private static string CanonicalUrl(HttpContext ctx)
         => $"{ctx.Request.Scheme}://{ctx.Request.Host}{ctx.Request.Path}{ctx.Request.QueryString}";
+
+    public static string? ResolveAbsoluteUrl(string scheme, string host, string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return null;
+
+        var value = url.Trim();
+        if (value.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || value.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            return value;
+        if (value.StartsWith("//", StringComparison.Ordinal))
+            return $"{scheme}:{value}";
+        if (value.StartsWith("/", StringComparison.Ordinal))
+            return $"{scheme}://{host}{value}";
+        return $"{scheme}://{host}/{value}";
+    }
 
     private static string HtmlEncode(string value)
         => WebUtility.HtmlEncode(value);
