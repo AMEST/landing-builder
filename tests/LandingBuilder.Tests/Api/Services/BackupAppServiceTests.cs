@@ -23,9 +23,11 @@ public class BackupAppServiceTests
 
     public BackupAppServiceTests()
     {
+        // Русский Accept-Language: проверки ниже сверяют русские формулировки ошибок.
         _sut = new BackupAppService(
             _pages, _hosts, _forms, _submissions, _settings, _media,
-            Options.Create(new BackupOptions { MaxContentMb = 1, MaxMediaMb = 1 }));
+            Options.Create(new BackupOptions { MaxContentMb = 1, MaxMediaMb = 1 }),
+            TestLanguage.For(TestLanguage.Russian), A.Fake<IUserAccessAppService>());
     }
 
     private static BlockDto Block() => new("root", "section", new Dictionary<string, object>());
@@ -469,5 +471,22 @@ public class BackupAppServiceTests
         restored.Should().NotBeNull();
         restored!.Single().Id.Should().Be("m1");
         restored.Single().Content.Should().Equal(1, 2, 3);
+    }
+
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Размер бэкапа превышает лимит 1 МБ")]
+    [InlineData("en-US, ru-RU;q=0.8", "Backup exceeds the 1 MB limit")]
+    public async Task ShouldLocalizeError_WhenContentBackupIsTooLarge(string acceptLanguage, string expectedMessage)
+    {
+        var sut = new BackupAppService(
+            _pages, _hosts, _forms, _submissions, _settings, _media,
+            Options.Create(new BackupOptions { MaxContentMb = 1, MaxMediaMb = 1 }),
+            TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+
+        var act = () => sut.ImportContentAsync("user", new byte[1024 * 1024 + 1]);
+        var ex = (await act.Should().ThrowAsync<DomainValidationException>()).Which;
+
+        ex.Code.Should().Be("backup_too_large");
+        ex.Message.Should().Be(expectedMessage);
     }
 }

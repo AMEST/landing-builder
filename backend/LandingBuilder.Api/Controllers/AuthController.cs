@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using LandingBuilder.Api.Authentication;
+using LandingBuilder.Api.Authorization;
 using LandingBuilder.Api.Services;
 using LandingBuilder.Core.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -14,46 +16,41 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthService _auth;
     private readonly RateLimiter _rateLimiter;
+    private readonly IPreferredLanguageService _language;
 
-    public AuthController(IAuthService auth, RateLimiter rateLimiter)
+    public AuthController(IAuthService auth, RateLimiter rateLimiter, IPreferredLanguageService language)
     {
         _auth = auth;
         _rateLimiter = rateLimiter;
+        _language = language;
     }
 
     [HttpPost("login")]
+    [AllowAnonymous]
     public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request)
     {
         var login = request.Login?.Trim() ?? "";
 
         if (!await _rateLimiter.AllowAsync($"login:{ClientIp()}", 5, TimeSpan.FromMinutes(15)))
-            return TooManyRequests("Слишком много попыток входа, повторите позже");
+            return Error("too_many_attempts", "Слишком много попыток входа, повторите позже", "Too many login attempts. Please try again later.", 429);
 
         var user = await _auth.ValidateCredentialsAsync(login, request.Password ?? "");
         if (user is null)
         {
             // Одинаковый ответ и время, чтобы не палить существование логина.
-            return Unauthorized(new ApiErrorDto("invalid_credentials", "Неверный логин или пароль", 401, null));
+            return Unauthorized(ErrorDto("invalid_credentials", "Неверный логин или пароль", "Invalid login or password", 401));
         }
-
-        var identity = new ClaimsIdentity(
-            new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id),
-                new Claim(ClaimTypes.Name, user.Login),
-                new Claim(ClaimTypes.Role, user.Role),
-            },
-            CookieAuthenticationDefaults.AuthenticationScheme);
 
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity),
+            UserCookieEvents.Principal(user),
             new AuthenticationProperties { IsPersistent = true });
 
-        return Ok(new LoginResponse(user.Id, user.Login, user.Role));
+        return Ok(new LoginResponse(user.Id, user.Login, user.Role, UserPermissions.ForRole(user.Role)));
     }
 
     [HttpPost("logout")]
+    [AllowAnonymous]
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -61,6 +58,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpGet("me")]
+    [Authorize]
     public ActionResult<LoginResponse> Me()
     {
         var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -68,8 +66,8 @@ public class AuthController : ControllerBase
             return Unauthorized();
 
         var login = User.FindFirstValue(ClaimTypes.Name) ?? "";
-        var role = User.FindFirstValue(ClaimTypes.Role) ?? "admin";
-        return Ok(new LoginResponse(id, login, role));
+        var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+        return Ok(new LoginResponse(id, login, role, UserPermissions.ForRole(role)));
     }
 
     [HttpPost("change-password")]
@@ -77,21 +75,28 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
     {
         if (!await _rateLimiter.AllowAsync($"change-password:{ClientIp()}", 5, TimeSpan.FromMinutes(15)))
-            return TooManyRequests("Слишком много попыток смены пароля, повторите позже");
+            return Error("too_many_attempts", "Слишком много попыток смены пароля, повторите позже", "Too many password-change attempts. Please try again later.", 429);
 
         var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(id))
             return Unauthorized();
 
         var result = await _auth.ChangePasswordAsync(id, request.CurrentPassword ?? "", request.NewPassword ?? "");
+        if (result == PasswordChangeResult.Success)
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return NoContent();
+        }
         return result switch
         {
             PasswordChangeResult.WrongCurrentPassword =>
-                BadRequest(new ApiErrorDto("wrong_password", "Текущий пароль указан неверно", 400, null)),
-            PasswordChangeResult.TooShort =>
-                BadRequest(new ApiErrorDto("weak_password", "Новый пароль должен быть не короче 8 символов", 400, null)),
+                BadRequest(ErrorDto("wrong_password", "Текущий пароль указан неверно", "The current password is incorrect", 400)),
+            PasswordChangeResult.InvalidPassword =>
+                BadRequest(ErrorDto("weak_password", "Пароль должен содержать от 8 до 128 символов", "Password must contain 8 to 128 characters", 400)),
             PasswordChangeResult.UserNotFound =>
-                NotFound(new ApiErrorDto("user_not_found", "Пользователь не найден", 404, null)),
+                NotFound(),
+            PasswordChangeResult.Conflict =>
+                Conflict(ErrorDto("user_version_conflict", "Пользователь изменён другим запросом", "The user was changed by another request", 409)),
             _ => NoContent()
         };
     }
@@ -99,7 +104,9 @@ public class AuthController : ControllerBase
     private string ClientIp() =>
         HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    private ObjectResult TooManyRequests(string message) =>
-        StatusCode(StatusCodes.Status429TooManyRequests,
-            new ApiErrorDto("too_many_attempts", message, 429, null));
+    private ObjectResult Error(string code, string russianMessage, string englishMessage, int statusCode) =>
+        StatusCode(statusCode, ErrorDto(code, russianMessage, englishMessage, statusCode));
+
+    private ApiErrorDto ErrorDto(string code, string russianMessage, string englishMessage, int statusCode) =>
+        new(code, _language.Text(russianMessage, englishMessage), statusCode, null);
 }

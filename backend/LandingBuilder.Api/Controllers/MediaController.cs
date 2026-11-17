@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using LandingBuilder.Api.Services;
@@ -17,7 +18,7 @@ public class MediaController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = UserPermissions.Media)]
     public async Task<ActionResult<MediaFileDto>> Upload(IFormFile file)
     {
         var uploadedBy = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -31,6 +32,7 @@ public class MediaController : ControllerBase
         return Ok(meta);
     }
 
+    [AllowAnonymous]
     [HttpGet("{id}")]
     public async Task<IActionResult> Get(string id)
     {
@@ -44,17 +46,17 @@ public class MediaController : ControllerBase
     }
 
     [HttpGet("{id}/meta")]
-    [Authorize]
+    [Authorize(Policy = UserPermissions.Media)]
     public async Task<ActionResult<MediaFileDto>> GetMeta(string id)
         => await _media.GetMetaAsync(CurrentUserId(), id) is { } meta ? Ok(meta) : NotFound();
 
     [HttpGet]
-    [Authorize]
+    [Authorize(Policy = UserPermissions.Media)]
     public async Task<ActionResult<List<MediaFileDto>>> List()
         => Ok(await _media.ListAsync(CurrentUserId()));
 
     [HttpDelete("{id}")]
-    [Authorize]
+    [Authorize(Policy = UserPermissions.Media)]
     public async Task<IActionResult> Delete(string id)
         => await _media.DeleteAsync(CurrentUserId(), id) ? NoContent() : NotFound();
 

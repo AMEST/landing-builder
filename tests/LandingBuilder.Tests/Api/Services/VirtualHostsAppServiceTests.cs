@@ -16,7 +16,7 @@ public class VirtualHostsAppServiceTests
 
     public VirtualHostsAppServiceTests()
     {
-        _sut = new VirtualHostsAppService(_hosts, _pages);
+        _sut = new VirtualHostsAppService(_hosts, _pages, TestLanguage.EnglishPreferred(), A.Fake<IUserAccessAppService>());
         A.CallTo(() => _hosts.DomainExistsAsync(A<string>._)).Returns(false);
     }
 
@@ -151,5 +151,18 @@ public class VirtualHostsAppServiceTests
 
         (await _sut.DeleteAsync("user", "vh1")).Should().BeTrue();
         A.CallTo(() => _hosts.DeleteAsync("vh1")).MustHaveHappenedOnceExactly();
+    }
+
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Домен должен быть валидным hostname без схемы, порта, пути и IP-адреса")]
+    [InlineData("en-US, ru-RU;q=0.8", "Domain must be a valid hostname without a scheme, port, path, or IP address")]
+    public async Task ShouldLocalizeError_WhenDomainIsInvalid(string acceptLanguage, string expectedMessage)
+    {
+        var sut = new VirtualHostsAppService(_hosts, _pages, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+
+        var ex = await ThrowAsync(() => sut.CreateAsync("user", new CreateVirtualHostRequest("https://example.com")));
+
+        ex.Code.Should().Be("invalid_domain");
+        ex.Message.Should().Be(expectedMessage);
     }
 }

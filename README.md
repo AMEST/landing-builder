@@ -18,7 +18,7 @@
 - **Резервное копирование**: экспорт содержимого (страницы, формы, заявки, настройки) в JSON и медиа в ZIP, импорт с полной заменой — для переноса и восстановления сайта.
 - **Настройки сайта**: название, favicon, глобальный CSS, meta-description и og:image.
 - **SEO для краулеров без JS**: при отдаче `index.html` сервер подставляет `<title>`, `description` и Open Graph-теги (общие из настроек, либо SEO конкретной страницы для `/` и `/:slug`); значения кешируются на 5 минут.
-- **Аутентификация**: cookie-сессии (Data Protection keys в MongoDB), смена пароля, права по ролям.
+- **Пользователи и доступ**: роли admin/editor/manager, управление пользователями и паролями, защищённый первый admin, отзыв сессий при изменениях доступа. Editor управляет содержимым и заявками; manager работает только с заявками.
 - **Монолит в одном образе**: `frontend/` собирается в `wwwroot` при сборке Docker-образа `web`.
 
 ## Технологии
@@ -27,88 +27,118 @@
 |---|---|
 | Backend | .NET 8 (ASP.NET Core), MongoDB (MongoDB.Driver), Riok.Mapperly, Scrypt.NET, Serilog, Skidbladnir.DataProtection.MongoDB |
 | Frontend | React 18, Vite 5, TypeScript, TanStack Query, zustand, react-router, Tailwind CSS, @dnd-kit, Tiptap, react-hook-form, zod |
-| Инфраструктура | Docker/podman (образ `web` + `mongodb`), host-сеть, health-check |
+| Инфраструктура | Docker или Podman (сервисы `web` + `mongo`), Compose-сеть, health-check MongoDB |
 
 Полный перечень зависимостей и их лицензий: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ## Требования
 
-- **Runtime**: Docker или podman (рекомендуется podman >= 4, при podman 3.4 используется host-сеть — см. `docker-compose.yml`).
-- **Для сборки из исходников**: .NET SDK 8 и Node.js 20+ (npm).
-- **База данных**: MongoDB 7 (поднимается отдельным контейнером из `docker-compose.yml`; порт 27017 на хосте).
-- Креды админки задаются через env-переменные (см. ниже) и не хранятся в коде.
+- **Контейнерный runtime — один на выбор**: Docker Engine/Docker Desktop с Compose (`docker compose`) либо Podman 4+ с установленным `podman-compose`. Runtime должен быть запущен; на macOS/Windows для Podman запустите Podman machine.
+- **Для локальной разработки вне контейнеров**: .NET SDK 8 и Node.js 20+ (npm). При сборке через Compose они устанавливаются внутри build-образов.
+- **База данных**: MongoDB 7 поднимается сервисом `mongo` из `docker-compose.yml`; порт БД доступен внутри Compose-сети.
+- Учётные данные админки задаются через окружение или генерируются при первом старте для демо/тестов (см. ниже).
 
 ## Развёртывание
 
 Данные MongoDB держатся в volume `mongo_data` — при пересоздании контейнера `web` они сохраняются.
 
-```bash
-# сборка образа web (внутри: publish .NET + сборка frontend в wwwroot)
-docker-compose build web          # или: podman-compose build web
+При обновлении используйте прежнее имя Compose-проекта (`-p` или `COMPOSE_PROJECT_NAME`), чтобы подключить существующий том с данными.
 
-# важный момент: контейнер не пересоздаётся сам по себе, собрать образ недостаточно
-podman stop landing-constructor_web_1
-podman rm landing-constructor_web_1
-podman-compose up -d
+Docker:
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Podman:
+
+```bash
+podman-compose up -d --build
+podman-compose ps
+```
+
+Если для Podman настроен внешний Compose provider, можно использовать [`podman compose`](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) вместо `podman-compose`. Все команды выполняются из корня репозитория.
+
+Для обновления после изменения исходников соберите образ и явно пересоздайте `web`:
+
+```bash
+# Docker
+docker compose build web
+docker compose up -d --force-recreate web
+
+# Podman
+podman-compose build web
+podman-compose up -d --force-recreate web
 ```
 
 После старта:
 
 - SPA-админка и публичные лендинги — `http://localhost:8080`;
 - health-check — `http://localhost:8080/health`;
-- web ходит в Mongo по `mongodb://localhost:27017` (host-сеть).
+- web ходит в Mongo по `mongodb://mongo:27017` через [сеть и DNS сервисов Compose](https://docs.docker.com/compose/how-tos/networking/). Запуск `web` ожидает успешный health-check MongoDB.
 
 ### Переменные окружения (контейнер `web`)
 
 | Переменная | Описание | По умолчанию |
 |---|---|---|
-| `Mongo__ConnectionString` | Подключение к MongoDB | `mongodb://localhost:27017` |
-| `Mongo__DatabaseName` | Имя БД | берётся из connection string |
+| `WEB_PORT` | Публикуемый порт приложения на хосте | `8080` |
+| `Mongo__ConnectionString` | Подключение к MongoDB | `mongodb://mongo:27017` |
+| `Mongo__DatabaseName` | Имя БД | `landing` |
 | `Session__TtlDays` | Срок жизни cookie-сессии (1..90) | `7` |
 | `Session__Secure` | Форсировать флаг `Secure` у cookie-сессии (HTTPS-only); `false` — Secure только при HTTPS-запросе | `false` |
 | `Security__AllowUnsafeHtml` | Разрешить произвольный HTML/CSS/JS в html-блоках без санитайзинга (выполнение JS на фронте) | `false` |
 | `Media__MaxSizeMb` | Макс. размер файла при загрузке (1..100) | `10` |
-| `Media__AllowedMime` | Разрешённые MIME-типы (через запятую) | пусто |
+| `Media__AllowedMime__0`, `Media__AllowedMime__1`, … | Разрешённые MIME-типы; изменяются в `environment` сервиса `web` | PNG, JPEG, WebP, GIF, PDF, MP4 |
 | `Telegram__BotToken` | Токен бота Telegram для уведомлений форм | пусто |
-| `AdminSeed__LoginSeed` | Логин супер-админа при сидинге | генерируется |
-| `AdminSeed__PasswordSeed` | Пароль супер-админа при сидинге | генерируется |
+| `AdminSeed__LoginSeed` | Логин первого защищённого администратора | генерируется |
+| `AdminSeed__PasswordSeed` | Пароль первого защищённого администратора | генерируется |
+| `AdminSeed__ProtectedAdminId` | ID исходного admin при неоднозначной миграции старой БД | определяется по единственному legacy superadmin |
 
-## Первый вход супер-админа
+Compose передаёт значения из окружения или локального файла `.env`. Файл с секретами не коммитьте. Параметры `AdminSeed__LoginSeed` и `AdminSeed__PasswordSeed` используются при создании пустой БД; повторный запуск не меняет существующий пароль.
 
-При первом старте (когда в коллекции `users` нет пользователей) автоматически создаётся аккаунт `superadmin`:
+## Первый вход администратора
 
-1. Если заданы `AdminSeed__LoginSeed` и/или `AdminSeed__PasswordSeed` — используются они.
-2. Иначе логин и пароль **генерируются случайно** и выводятся **один раз при создании** в лог контейнера `web` в виде баннера `SUPERADMIN CREATED` (логин и пароль сохрани сейчас — повторно они показаны не будут).
+При первом старте (когда в коллекции `users` нет пользователей) автоматически создаётся защищённый аккаунт с ролью `admin`. Его нельзя удалить или лишить роли администратора.
+
+1. Основной сценарий — задать `AdminSeed__LoginSeed` и `AdminSeed__PasswordSeed` через окружение или user-secrets. Эти значения используются при создании, заданный пароль в логи не выводится.
+2. Для демо и тестовых установок можно оставить один или оба параметра пустыми: недостающие значения **генерируются случайно**. Логин имеет вид `admin_<слово>`, пароль содержит 48 шестнадцатеричных символов.
+3. После успешного создания со сгенерированными значениями в лог контейнера `web` **один раз** выводится баннер `SUPERADMIN CREATED` с логином и сгенерированным паролем. Если пароль задан вручную, баннер сообщает об этом без самого пароля. При обоих заданных параметрах баннера нет.
+4. Сохраните сгенерированные данные при первом старте и смените пароль через интерфейс. Повторный запуск не показывает их снова и не меняет существующую учётную запись.
 
 Проверить логин:
 
 ```bash
-podman logs landing-constructor_web_1 2>&1 | grep -A3 "SUPERADMIN CREATED"
+# Docker
+docker compose logs web
+
+# Podman
+podman-compose logs web
 ```
 
-Вход — на странице `http://localhost:8080/admin/login` (`POST /api/auth/login`). После входа выдаётся cookie-сессия `lb_session`.
+Найдите в выводе `SUPERADMIN CREATED`. Вход — на странице `http://localhost:8080/admin/login` (`POST /api/auth/login`). После входа выдаётся cookie-сессия `lb_session`.
 
-## Сброс пароля супер-админа
+## Восстановление пароля первого администратора
 
-Если пароль утерян, есть два способа:
+Если пароль утерян, задайте новый через переменную окружения `AdminSeed__PasswordSeed`, затем запустите приложение с аргументом `reset-admin`. Операция меняет пароль защищённой записи на месте, сохраняет её id и логин и отзывает прежние сессии. Другие пользователи сохраняются. Новый пароль обязателен, автоматически не генерируется и в лог не выводится.
 
-**Способ 1 — аргумент `reset-admin`** (без доступа к БД). Удаляет всех супер-админов и создаёт нового (логин/пароль — из `AdminSeed__*` или сгенерированные, выводятся в лог один раз):
+Пример для переменной `AdminSeed__PasswordSeed`, уже заданной и экспортированной в текущем окружении. Одноразовый контейнер использует ту же Compose-сеть и БД:
 
 ```bash
-podman run --rm --network host \
-  -e Mongo__ConnectionString=mongodb://localhost:27017 \
-  -e Mongo__DatabaseName=landing \
-  localhost/landing-constructor_web:latest \
-  dotnet LandingBuilder.Api.dll reset-admin
+# Docker
+docker compose stop web
+docker compose run --rm --no-deps -e AdminSeed__PasswordSeed web reset-admin
+# После сообщения о восстановлении остановите одноразовый процесс через Ctrl+C.
+docker compose up -d web
+
+# Podman
+podman-compose stop web
+podman-compose run --rm --no-deps -e AdminSeed__PasswordSeed web reset-admin
+# После сообщения о восстановлении остановите одноразовый процесс через Ctrl+C.
+podman-compose up -d web
 ```
 
-**Способ 2 — сброс коллекции `users`.** Останавливаем `web`, удаляем коллекцию, снова поднимаем (сидинг создаст админа заново):
-
-```bash
-podman stop landing-constructor_web_1
-podman exec -it landing-constructor_mongo_1 mongosh landing_constructor --eval 'db.users.drop()'
-podman-compose up -d
-```
+Поскольку после восстановления приложение продолжает обычный запуск, выполняйте его при остановленном основном контейнере `web`, а затем запускайте основной контейнер снова.
 
 ## Smoke-тест после деплоя
 
@@ -125,7 +155,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/api/pages # бе�
 
 ```
 landing-constructor/
-├── docker-compose.yml            # web (host-network, :8080) + mongodb; данные mongodb в volume
+├── docker-compose.yml            # web (:8080) + mongo в Compose-сети; данные БД в volume
 ├── Dockerfile                    # 3 стадии: backend publish, frontend build, final (dist в wwwroot)
 ├── frontend/                     # React 18 + Vite 5 + TanStack Query + zustand
 │   └── src/
@@ -160,6 +190,7 @@ landing-constructor/
 ### Основные API
 
 - `api/auth`: `login`, `logout`, `me`, `change-password`.
+- `api/users` (admin): список, создание, удаление, смена роли и административный сброс пароля.
 - `api/pages`: CRUD, `{id}/publish`, `{id}/home`, `{id}/duplicate`, `{id}/replace`.
 - `api/forms`: CRUD; `{id}/submissions`, `{id}/submissions/export.csv`.
 - `api/submissions`: список с фильтрами/пагинацией, `export.csv`, `PATCH {id}` (status/notes), `DELETE {id}`.
@@ -183,9 +214,19 @@ cd frontend && npm run build
 
 Порядок проверки изменений: backend build → frontend build → пересборка образа и редеплой → smoke-тесты ключевых эндпоинтов (см. выше). Если менялись AppService/контроллеры — проверить реальный запрос через curl с кукой сессии.
 
+Unit, компонентные и интеграционные тесты:
+
+```bash
+dotnet test tests/LandingBuilder.Tests/LandingBuilder.Tests.csproj
+dotnet test tests/LandingBuilder.IntegrationTests/LandingBuilder.IntegrationTests.csproj
+npm --prefix frontend test
+```
+
+Интеграционные тесты поднимают временную MongoDB через Testcontainers. Для них нужен доступный Docker API или настроенный совместимый Podman socket; рабочая БД не используется.
+
 🔓 **Важно:** креды админки и доступ к БД не хранить в коде и не коммитить — только через env / user-secrets.
 
-### Development-режим (без Docker)
+### Development-режим (без контейнера приложения)
 
 Mongo поднимается контейнером, backend — `dotnet run` из `backend/LandingBuilder.Api/` (по умолчанию `http://localhost:5000`; в `wwwroot` лежит индекс-заглушка), frontend dev-сервер — `npm run dev` в `frontend/` (порт 5173; для dev настроен CORS и Vite proxy `/api` → `http://localhost:5000`). API в dev доступен через прокси: `http://localhost:5173/api`.
 

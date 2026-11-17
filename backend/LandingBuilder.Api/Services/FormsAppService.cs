@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -12,37 +13,45 @@ namespace LandingBuilder.Api.Services;
 
 public class FormsAppService : IFormsAppService
 {
+    private readonly IUserAccessAppService _access;
     private readonly IFormRepository _forms;
     private readonly ISubmissionRepository _submissions;
     private readonly RateLimiter _rateLimiter;
     private readonly TelegramNotifier _telegram;
+    private readonly IPreferredLanguageService _language;
 
     public FormsAppService(
         IFormRepository forms,
         ISubmissionRepository submissions,
         RateLimiter rateLimiter,
-        TelegramNotifier telegram)
+        TelegramNotifier telegram,
+        IPreferredLanguageService language, IUserAccessAppService access)
     {
+        _access = access;
         _forms = forms;
         _submissions = submissions;
         _rateLimiter = rateLimiter;
         _telegram = telegram;
+        _language = language;
     }
 
     public async Task<List<FormDto>> ListAsync(string userId)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Forms);
         var forms = await _forms.GetAllAsync();
         return forms.Select(f => f.ToDto()).ToList();
     }
 
     public async Task<FormFullDto?> GetAsync(string userId, string id)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Forms);
         var form = await _forms.GetByIdAsync(id);
         return form?.ToFullDto();
     }
 
     public async Task<FormFullDto> CreateAsync(string userId, FormFullDto request)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Forms);
         var (valid, error) = ValidateForm(request);
         if (!valid)
             throw new DomainValidationException("invalid_form", error);
@@ -56,6 +65,7 @@ public class FormsAppService : IFormsAppService
 
     public async Task<FormFullDto?> UpdateAsync(string userId, string id, FormFullDto request)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Forms);
         var form = await _forms.GetByIdAsync(id);
         if (form is null) return null;
 
@@ -75,12 +85,16 @@ public class FormsAppService : IFormsAppService
         return form.ToFullDto();
     }
 
-    public async Task<bool> DeleteAsync(string userId, string id) =>
-        await _forms.DeleteAsync(id);
+    public async Task<bool> DeleteAsync(string userId, string id)
+    {
+        await _access.EnsureAsync(userId, UserPermissions.Forms);
+        return await _forms.DeleteAsync(id);
+    }
 
     public async Task<PagedSubmissionsDto?> FormSubmissionsAsync(
         string userId, string id, int page, int pageSize, string? status)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Submissions);
         var form = await _forms.GetByIdAsync(id);
         if (form is null) return null;
 
@@ -96,6 +110,7 @@ public class FormsAppService : IFormsAppService
 
     public async Task<CsvFileResult?> ExportFormCsvAsync(string userId, string id, string? status)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Submissions);
         var form = await _forms.GetByIdAsync(id);
         if (form is null) return null;
 
@@ -117,10 +132,10 @@ public class FormsAppService : IFormsAppService
     {
         var form = await _forms.GetByIdAsync(formId);
         if (form is null)
-            throw new DomainValidationException("form_not_found", "Форма не найдена", 404);
+            throw new DomainValidationException("form_not_found", _language.Text("Форма не найдена", "Form not found"), 404);
 
         if (!await _rateLimiter.AllowAsync($"submit:{ip}", 3, TimeSpan.FromMinutes(10)))
-            throw new DomainValidationException("rate_limited", "Слишком много отправок", 429);
+            throw new DomainValidationException("rate_limited", _language.Text("Слишком много отправок", "Too many submissions"), 429);
 
         var honeypot = form.AntiSpam?.HoneypotField;
 
@@ -180,7 +195,7 @@ public class FormsAppService : IFormsAppService
         return new SubmitResultDto(true, form.SuccessMessage);
     }
 
-    private static string? Validate(Form form, Dictionary<string, object> body)
+    private string? Validate(Form form, Dictionary<string, object> body)
     {
         foreach (var field in form.Fields.Where(f => f.Type != "checkbox"))
         {
@@ -188,18 +203,18 @@ public class FormsAppService : IFormsAppService
             var value = raw?.ToString() ?? "";
 
             if (field.Required && (!exists || string.IsNullOrWhiteSpace(value)))
-                return $"Поле «{field.Label}» обязательно";
+                return _language.Text($"Поле «{field.Label}» обязательно", $"Field '{field.Label}' is required");
 
             if (field.Validation?.MaxLength is int max && value.Length > max)
-                return $"Поле «{field.Label}» слишком длинное (макс. {max})";
+                return _language.Text($"Поле «{field.Label}» слишком длинное (макс. {max})", $"Field '{field.Label}' is too long (maximum {max})");
 
             if (!exists || string.IsNullOrWhiteSpace(value)) continue;
 
             if (field.Type == "email" && !IsValidEmail(value))
-                return $"Некорректный email в поле «{field.Label}»";
+                return _language.Text($"Некорректный email в поле «{field.Label}»", $"Field '{field.Label}' must contain a valid email address");
 
             if (field.Type == "number" && !double.TryParse(value, out _))
-                return $"Поле «{field.Label}» должно быть числом";
+                return _language.Text($"Поле «{field.Label}» должно быть числом", $"Field '{field.Label}' must be a number");
         }
 
         foreach (var field in form.Fields.Where(f => f.Type == "checkbox"))
@@ -207,7 +222,7 @@ public class FormsAppService : IFormsAppService
             var exists = body.TryGetValue(field.Key, out var raw);
             var checkedValue = raw?.ToString();
             if (field.Required && (!exists || checkedValue is not ("true" or "True" or "on")))
-                return $"Необходимо согласие: «{field.Label}»";
+                return _language.Text($"Необходимо согласие: «{field.Label}»", $"Consent is required: '{field.Label}'");
         }
 
         return null;
@@ -279,29 +294,29 @@ public class FormsAppService : IFormsAppService
         "text", "email", "phone", "textarea", "select", "checkbox", "number", "date"
     };
 
-    private static (bool Valid, string Error) ValidateForm(FormFullDto dto)
+    private (bool Valid, string Error) ValidateForm(FormFullDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
-            return (false, "Название формы обязательно");
+            return (false, _language.Text("Название формы обязательно", "Form name is required"));
 
         if (dto.Fields.Count == 0)
-            return (false, "Добавьте хотя бы одно поле");
+            return (false, _language.Text("Добавьте хотя бы одно поле", "Add at least one field"));
 
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var field in dto.Fields)
         {
             if (string.IsNullOrWhiteSpace(field.Key) || string.IsNullOrWhiteSpace(field.Label))
-                return (false, "У каждого поля должны быть key и label");
+                return (false, _language.Text("У каждого поля должны быть key и label", "Every field must have a key and label"));
             if (!keys.Add(field.Key))
-                return (false, $"Ключ поля '{field.Key}' дублируется");
+                return (false, _language.Text($"Ключ поля '{field.Key}' дублируется", $"Field key '{field.Key}' is duplicated"));
             if (!AllowedFieldTypes.Contains(field.Type))
-                return (false, $"Тип поля '{field.Type}' не поддерживается");
+                return (false, _language.Text($"Тип поля '{field.Type}' не поддерживается", $"Field type '{field.Type}' is not supported"));
             if (field.Type == "select")
             {
                 if (field.Options is null || field.Options.Count < 2)
-                    return (false, $"У select-поля '{field.Key}' должно быть минимум 2 варианта");
+                    return (false, _language.Text($"У select-поля '{field.Key}' должно быть минимум 2 варианта", $"Select field '{field.Key}' must have at least two options"));
                 if (field.Options.Any(o => string.IsNullOrWhiteSpace(o)))
-                    return (false, $"У select-поля '{field.Key}' есть пустой вариант");
+                    return (false, _language.Text($"У select-поля '{field.Key}' есть пустой вариант", $"Select field '{field.Key}' has an empty option"));
             }
         }
         return (true, string.Empty);

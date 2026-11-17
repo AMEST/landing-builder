@@ -10,7 +10,7 @@ Monolith in a single subproject: `frontend/` is built into `wwwroot` during the 
 
 ```
 landing-constructor/
-├── docker-compose.yml            # web (host-network, :8080) + mongodb; mongodb data in volume
+├── docker-compose.yml            # web (:8080) + mongo in a Compose network; MongoDB data in volume
 ├── Dockerfile                    # 3 stages: backend publish, frontend build, final (copies dist into wwwroot)
 ├── frontend/                     # React 18 + Vite 5 + TanStack Query + zustand
 │   └── src/
@@ -48,28 +48,31 @@ landing-constructor/
 
 Admin credentials and DB access must NOT be stored in code/docs — ask the user interactively if needed.
 
-Deployment procedure (important: the container is not recreated automatically):
+Use Docker with Compose or Podman 4+ with podman-compose. Deployment procedure (rebuild and recreate `web`):
 
 ```bash
-docker-compose build web          # or: podman-compose build web
-# must recreate the container, otherwise the old image is running:
-podman stop landing-constructor_web_1
-podman rm landing-constructor_web_1
-podman-compose up -d
+# Docker
+docker compose build web
+docker compose up -d --force-recreate web
+
+# Podman
+podman-compose build web
+podman-compose up -d --force-recreate web
 ```
 
-- Container setup: host-network, web → `mongodb://localhost:27017`, listens on `:8080`.
+- Container setup: Compose service DNS, web → `mongodb://mongo:27017`, published on `:8080` (override with `WEB_PORT`).
 - Smoke check after deployment:
   - `curl -s http://localhost:8080/health` → `Healthy`;
   - login `POST /api/auth/login` (jq cookie) → 200, cookie `lb_session`;
   - key endpoints listed below.
 - Backend standalone: `dotnet build backend/LandingBuilder.Api/LandingBuilder.Api.csproj` (0 errors required).
 - Frontend standalone: `npm run build` from `frontend/` (tsc + vite; the image picks up the fresh `dist`).
-- Mongo directly: container `landing-constructor_mongodb_1`, `podman exec -it ... mongosh landing_constructor`.
+- Mongo directly: `docker compose exec mongo mongosh landing` or `podman-compose exec mongo mongosh landing` (use the configured database name).
 
 ## Key API Endpoints
 
-- `api/auth`: `login`, `logout`, `me`, `change-password` (all `[Authorize]` except login/me/logout).
+- `api/auth`: `login`, `logout`, `me`, `change-password` (all `[Authorize]` except login/logout).
+- `api/users` (admin only): list/create/get, change role, set password, delete.
 - `api/pages`: CRUD, `{id}/publish`, `{id}/home`, `{id}/duplicate`, `{id}/replace`.
 - `api/forms`: CRUD; `{id}/submissions`, `{id}/submissions/export.csv`.
 - `api/submissions`: list with filters/pagination, `export.csv`, `PATCH {id}` (status/notes), `DELETE {id}`.
@@ -98,7 +101,10 @@ podman-compose up -d
    Program.cs knows nothing about seeding/BSON/serialization details — it only calls ready-made extension methods.
 7. **Nested property paths in Mapperly must be written as strings**, not `nameof()`: `nameof(A.B.C)` yields only
    the leaf segment `"C"` and the mapping silently drops (known gotcha — see `SubmissionMapper` — path `"Meta.CreatedAt"`).
-8. **Never commit or log secrets.** Credentials — only via env/user-secrets and from the user.
+8. **Never commit or log secrets.** Credentials normally come from env/user-secrets. Explicit user-approved
+   exception: on an empty database, generate missing initial admin credentials and log the generated values
+   once, only after successful creation. Never log a configured password, repeat bootstrap credentials on
+   restart, or log credentials from normal authentication, password changes, or recovery.
 9. **Async-only code, no synchronous blocking.** No `Thread.Sleep`, `.Wait()`, `.Result`,
    `.GetAwaiter().GetResult()`, `lock {}`, `Monitor`, `Thread.Join` — where there is no alternative, use
    `SemaphoreSlim` (`await Gate.WaitAsync()`), release MUST be in `finally`.

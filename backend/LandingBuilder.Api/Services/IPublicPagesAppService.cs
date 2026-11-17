@@ -6,5 +6,5 @@ public interface IPublicPagesAppService
 {
     Task<PageDto?> GetHomeAsync(string host);
     Task<PageDto?> GetBySlugAsync(string slug, string host);
-    Task<PageDto?> PreviewAsync(string id);
+    Task<PageDto?> PreviewAsync(string userId, string id);
 }

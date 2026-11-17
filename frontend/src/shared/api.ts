@@ -1,6 +1,7 @@
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
 
-import { t } from '../i18n';
+import { t, useI18n } from '../i18n';
+import { notifySessionFailure } from './sessionEvents';
 
 export class ApiError extends Error {
   status: number;
@@ -19,11 +20,16 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     credentials: 'include',
     headers: {
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      // Тексты ошибок API сервер локализует по Accept-Language. Шлём язык интерфейса,
+      // а не браузера: он задаётся настройками сайта (I18nSync) и может отличаться.
+      'Accept-Language': useI18n.getState().language,
       ...options.headers,
     },
   });
 
   if (!res.ok) {
+    if ((res.status === 401 || res.status === 403) && path !== '/auth/login')
+      notifySessionFailure(res.status);
     let message = t('errors.httpStatus', { status: res.status });
     let code: string | undefined;
     try {

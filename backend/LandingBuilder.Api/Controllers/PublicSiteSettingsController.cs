@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using LandingBuilder.Api.Services;
 
 namespace LandingBuilder.Api.Controllers;
 
 [ApiController]
+[AllowAnonymous]
 [Route("api/public/settings")]
 public class PublicSiteSettingsController : ControllerBase
 {

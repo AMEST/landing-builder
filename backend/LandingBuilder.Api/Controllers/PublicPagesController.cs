@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using LandingBuilder.Api.Authorization;
 using LandingBuilder.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 
@@ -14,19 +16,21 @@ public class PublicPagesController : ControllerBase
         _pages = pages;
     }
 
-    [Authorize]
+    [Authorize(Policy = UserPermissions.Pages)]
     [HttpGet("preview/{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PageDto>> Preview(string id)
-        => await _pages.PreviewAsync(id) is { } page ? Ok(page) : NotFound();
+        => await _pages.PreviewAsync(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, id) is { } page ? Ok(page) : NotFound();
 
+    [AllowAnonymous]
     [HttpGet("home")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PageDto>> GetHome()
         => await _pages.GetHomeAsync(CurrentHost()) is { } page ? Ok(page) : NotFound();
 
+    [AllowAnonymous]
     [HttpGet("{slug}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

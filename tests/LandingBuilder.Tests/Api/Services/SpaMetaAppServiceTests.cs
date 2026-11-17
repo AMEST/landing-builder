@@ -10,11 +10,13 @@ public class SpaMetaAppServiceTests
     private readonly IPageRepository _pages = A.Fake<IPageRepository>();
     private readonly IVirtualHostRepository _hosts = A.Fake<IVirtualHostRepository>();
     private readonly ISiteSettingsRepository _settings = A.Fake<ISiteSettingsRepository>();
+    private readonly IMemoryCache _cache;
     private readonly SpaMetaAppService _sut;
 
     public SpaMetaAppServiceTests()
     {
-        _sut = new SpaMetaAppService(_pages, _hosts, _settings, new MemoryCache(new MemoryCacheOptions()));
+        _cache = new MemoryCache(new MemoryCacheOptions());
+        _sut = new SpaMetaAppService(_pages, _hosts, _settings, _cache, TestLanguage.EnglishPreferred());
         A.CallTo(() => _hosts.GetByDomainAsync(A<string>._)).Returns((VirtualHost?)null);
         A.CallTo(() => _hosts.GetByDomainAsync("example.com")).Returns(new VirtualHost { Id = "vh1", Domain = "example.com" });
     }
@@ -33,15 +35,18 @@ public class SpaMetaAppServiceTests
         Root = new BlockNode { Id = "root", Type = "section" }
     };
 
-    [Fact]
-    public async Task ShouldUseDefaultTitle_WhenNothingConfigured()
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Лендинг")]
+    [InlineData("en-US, ru-RU;q=0.8", "Landing")]
+    public async Task ShouldUseDefaultTitle_WhenNothingConfigured(string acceptLanguage, string expectedTitle)
     {
         A.CallTo(() => _settings.GetAsync()).Returns((SiteSettings?)null);
         A.CallTo(() => _pages.GetHomeAsync(null)).Returns((Page?)null);
+        var sut = new SpaMetaAppService(_pages, _hosts, _settings, _cache, TestLanguage.For(acceptLanguage));
 
-        var result = await _sut.GetForPathAsync("localhost", "/");
+        var result = await sut.GetForPathAsync("localhost", "/");
 
-        result.Title.Should().Be("Лендинг");
+        result.Title.Should().Be(expectedTitle);
         result.Description.Should().BeNull();
         result.OgImage.Should().BeNull();
     }

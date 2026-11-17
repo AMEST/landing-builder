@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using System.Security.Claims;
 using LandingBuilder.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -5,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace LandingBuilder.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = UserPermissions.Submissions)]
 [Route("api/submissions")]
 public class SubmissionsController : ControllerBase
 {
@@ -15,6 +16,11 @@ public class SubmissionsController : ControllerBase
     {
         _submissions = submissions;
     }
+
+    [HttpGet("form-options")]
+    [Authorize(Policy = UserPermissions.FormOptions)]
+    public async Task<ActionResult<List<SubmissionFormOptionDto>>> FormOptions()
+        => Ok(await _submissions.FormOptionsAsync(CurrentUserId()));
 
     [HttpGet]
     public async Task<ActionResult<PagedSubmissionsDto>> List(

@@ -14,7 +14,7 @@ public class PublicPagesAppServiceTests
 
     public PublicPagesAppServiceTests()
     {
-        _sut = new PublicPagesAppService(_pages, _hosts);
+        _sut = new PublicPagesAppService(_pages, _hosts, A.Fake<IUserAccessAppService>());
         A.CallTo(() => _hosts.GetByDomainAsync(A<string>._)).Returns((VirtualHost?)null);
         A.CallTo(() => _hosts.GetByDomainAsync("example.com")).Returns(new VirtualHost { Id = "vh1", Domain = "example.com" });
         A.CallTo(() => _hosts.GetByDomainAsync("shop.example.com")).Returns(new VirtualHost { Id = "vh2", Domain = "shop.example.com" });
@@ -186,7 +186,7 @@ public class PublicPagesAppServiceTests
     {
         A.CallTo(() => _pages.GetByIdAsync("p1")).Returns(Page("home", "draft"));
 
-        var result = await _sut.PreviewAsync("p1");
+        var result = await _sut.PreviewAsync("user", "p1");
 
         result!.Status.Should().Be("draft");
     }
@@ -196,6 +196,6 @@ public class PublicPagesAppServiceTests
     {
         A.CallTo(() => _pages.GetByIdAsync("missing")).Returns((Page?)null);
 
-        (await _sut.PreviewAsync("missing")).Should().BeNull();
+        (await _sut.PreviewAsync("user", "missing")).Should().BeNull();
     }
 }

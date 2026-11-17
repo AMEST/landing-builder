@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
-import type { Form, FormField, PagedSubmissions, Submission } from '../../shared/types';
+import type { SubmissionFormOption, PagedSubmissions, Submission } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 import { useT } from '../../i18n';
 
@@ -15,8 +15,8 @@ export function SubmissionsTable() {
   const pageSize = 50;
 
   const { data: forms } = useQuery({
-    queryKey: ['forms'],
-    queryFn: () => api.get<Form[]>('/forms'),
+    queryKey: ['submission-form-options'],
+    queryFn: () => api.get<SubmissionFormOption[]>('/submissions/form-options'),
   });
 
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
@@ -62,7 +62,7 @@ export function SubmissionsTable() {
           </select>
         </div>
         <a
-          href={`/api/submissions/export.csv${new URLSearchParams({ ...(formId ? { formId } : {}), ...(status ? { status } : {}) })}`}
+          href={`/api/submissions/export.csv?${new URLSearchParams({ ...(formId ? { formId } : {}), ...(status ? { status } : {}) })}`}
           target="_blank"
           rel="noopener noreferrer"
           className="rounded border px-3 py-1 text-sm hover:bg-gray-50"
@@ -111,7 +111,7 @@ interface Column {
   label: string;
 }
 
-function buildColumns(formFields: FormField[] | undefined, items: Submission[] | undefined): Column[] {
+function buildColumns(formFields: SubmissionFormOption['fields'] | undefined, items: Submission[] | undefined): Column[] {
   if (formFields?.length) return formFields.map((f) => ({ key: f.key, label: f.label || f.key }));
   const keys = new Set<string>();
   items?.forEach((s) => Object.keys(s.data).forEach((k) => keys.add(k)));
@@ -121,7 +121,12 @@ function buildColumns(formFields: FormField[] | undefined, items: Submission[] |
 const STATUS_OPTIONS = ['new', 'processed', 'spam'] as const;
 
 function SubmissionRow({ sub, columns }: { sub: Submission; columns: Column[] }) {
+  const t = useT();
   const qc = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () => api.delete('/submissions/' + sub.id),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['submissions'] }),
+  });
   const mutation = useMutation({
     mutationFn: (patch: { status?: string; notes?: string }) =>
       api.patch(`/submissions/${sub.id}`, patch),
@@ -159,6 +164,12 @@ function SubmissionRow({ sub, columns }: { sub: Submission; columns: Column[] })
       </td>
       <td className="px-3 py-2 text-xs text-gray-400">
         {mutation.isPending && '...'}
+        <button disabled={remove.isPending}
+          onClick={() => { if (window.confirm(t('submissions.confirmDelete'))) remove.mutate(); }}
+          className="rounded px-2 py-1 text-red-600 disabled:opacity-40">{t('common.delete')}</button>
+        {(mutation.error || remove.error) && <span role="alert" className="text-red-600">
+          {(mutation.error || remove.error)?.message}
+        </span>}
       </td>
     </tr>
   );

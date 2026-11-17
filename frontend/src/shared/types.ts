@@ -47,7 +47,37 @@ export interface VirtualHost {
 export interface UserInfo {
   id: string;
   login: string;
-  role: 'superadmin' | 'admin';
+  role: 'admin' | 'editor' | 'manager';
+  permissions: string[];
+}
+
+export interface UserRecord {
+  id: string;
+  login: string;
+  role: UserInfo['role'];
+  isProtected: boolean;
+  isActive: boolean;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface PagedUsers {
+  items: UserRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface SubmissionFormOption {
+  id: string;
+  name: string;
+  fields: { key: string; label: string }[];
+}
+
+export interface PageDomainOption {
+  domain: string | null;
 }
 
 export interface LoginRequest {

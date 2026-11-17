@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../shared/api';
 import { useAdminPageTitle } from '../shared/usePageTitle';
-import type { Page, VirtualHost } from '../shared/types';
+import type { Page, PageDomainOption } from '../shared/types';
 import { FullPageLoader } from '../shared/ui/FullPageLoader';
 import { useEditor } from './store';
 import { EditorCanvas } from './Canvas';
@@ -101,8 +101,8 @@ function Toolbar() {
   const { pageId, title, slug, domain, status, saving, dirty, setMeta, undo, redo } = useEditor();
 
   const { data: virtualHosts } = useQuery({
-    queryKey: ['virtual-hosts'],
-    queryFn: () => api.get<VirtualHost[]>('/virtual-hosts'),
+    queryKey: ['page-domain-options'],
+    queryFn: () => api.get<PageDomainOption[]>('/pages/domain-options'),
     staleTime: 60_000,
   });
 
@@ -152,8 +152,8 @@ function Toolbar() {
         title={t('pages.createModal.domainHint')}
       >
         <option value="">{t('pages.createModal.domainDefault')}</option>
-        {virtualHosts?.map((host) => (
-          <option key={host.id} value={host.domain}>
+        {virtualHosts?.filter((host) => host.domain !== null).map((host) => (
+          <option key={host.domain} value={host.domain ?? ''}>
             {host.domain}
           </option>
         ))}

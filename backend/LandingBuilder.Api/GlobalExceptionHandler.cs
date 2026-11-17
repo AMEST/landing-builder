@@ -1,8 +1,6 @@
-using System.Net;
-using System.Text.Json;
 using Microsoft.AspNetCore.Diagnostics;
+using LandingBuilder.Api.Services;
 using LandingBuilder.Core.Services;
-using LandingBuilder.Shared.DTOs;
 
 namespace LandingBuilder.Api;
 
@@ -10,34 +8,36 @@ public class GlobalExceptionHandler : IExceptionHandler
 {
     private readonly ILogger<GlobalExceptionHandler> _logger;
 
-    public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
-    {
+    public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) =>
         _logger = logger;
-    }
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        // Ответ уже ушёл — перезаписать тело нельзя, пусть исключение пробрасывается дальше.
+        if (httpContext.Response.HasStarted)
+        {
+            _logger.LogWarning("Response already started, exception on {Path} was not handled", httpContext.Request.Path);
+            return false;
+        }
+
         if (exception is DomainValidationException dve)
         {
-            httpContext.Response.StatusCode = dve.StatusCode;
-            await httpContext.Response.WriteAsJsonAsync(
-                new ApiErrorDto(dve.Code, dve.Message, dve.StatusCode, null),
-                cancellationToken: cancellationToken);
+            await ApiErrorResponses.WriteAsync(
+                httpContext, new ApiErrorDto(dve.Code, dve.Message, dve.StatusCode, null), cancellationToken);
             return true;
         }
 
         _logger.LogError(exception, "Unhandled exception on {Path}", httpContext.Request.Path);
 
-        httpContext.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-        httpContext.Response.ContentType = "application/problem+json";
+        // Текст исключения клиенту не отдаём: в нём могут быть детали инфраструктуры
+        // (строка подключения Mongo и т.п.). Всё есть в логах по correlation-событию.
+        await ApiErrorResponses.WriteAsync(
+            httpContext,
+            ApiErrorResponses.Create(httpContext, "internal_error",
+                "Внутренняя ошибка сервера", "Internal server error",
+                StatusCodes.Status500InternalServerError),
+            cancellationToken);
 
-        var problem = new ApiErrorDto(
-            "internal_error",
-            "Внутренняя ошибка сервера",
-            httpContext.Response.StatusCode,
-            exception.Message);
-
-        await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
         return true;
     }
 }

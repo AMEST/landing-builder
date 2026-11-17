@@ -40,6 +40,7 @@ public class AdminSeedOptions
     public const string SectionName = "AdminSeed";
     public string LoginSeed { get; set; } = string.Empty;
     public string PasswordSeed { get; set; } = string.Empty;
+    public string? ProtectedAdminId { get; set; }
 }
 
 public class BackupOptions

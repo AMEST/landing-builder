@@ -10,17 +10,15 @@ namespace LandingBuilder.Tests.Api.Services;
 public class MediaAppServiceTests
 {
     private readonly IMediaRepository _media = A.Fake<IMediaRepository>();
+    private readonly IOptions<MediaOptions> _options = Options.Create(new MediaOptions
+    {
+        MaxSizeMb = 1,
+        AllowedMime = new[] { "image/png", "image/jpeg" }
+    });
     private readonly MediaAppService _sut;
 
-    public MediaAppServiceTests()
-    {
-        var options = Options.Create(new MediaOptions
-        {
-            MaxSizeMb = 1,
-            AllowedMime = new[] { "image/png", "image/jpeg" }
-        });
-        _sut = new MediaAppService(_media, options);
-    }
+    public MediaAppServiceTests() =>
+        _sut = new MediaAppService(_media, _options, TestLanguage.EnglishPreferred(), A.Fake<IUserAccessAppService>());
 
     private static MediaFile Meta(string id = "m1") => new()
     {
@@ -151,5 +149,19 @@ public class MediaAppServiceTests
         A.CallTo(() => _media.DeleteAsync("m1")).Returns(true);
 
         (await _sut.DeleteAsync("user", "m1")).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Файл пуст")]
+    [InlineData("en-US, ru-RU;q=0.8", "The file is empty")]
+    public async Task ShouldLocalizeError_WhenUploadedFileIsEmpty(string acceptLanguage, string expectedMessage)
+    {
+        var sut = new MediaAppService(_media, _options, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+
+        var act = () => sut.UploadAsync("user", new MemoryStream(), "a.png", "a.png", "image/png", 0);
+        var ex = (await act.Should().ThrowAsync<DomainValidationException>()).Which;
+
+        ex.Code.Should().Be("empty_file");
+        ex.Message.Should().Be(expectedMessage);
     }
 }

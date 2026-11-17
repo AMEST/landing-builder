@@ -13,7 +13,8 @@ public class SubmissionsAppServiceTests
     private readonly IFormRepository _forms = A.Fake<IFormRepository>();
     private readonly SubmissionsAppService _sut;
 
-    public SubmissionsAppServiceTests() => _sut = new SubmissionsAppService(_submissions, _forms);
+    public SubmissionsAppServiceTests() =>
+        _sut = new SubmissionsAppService(_submissions, _forms, TestLanguage.EnglishPreferred(), A.Fake<IUserAccessAppService>());
 
     private static Submission CreateSubmission(string id = "s1") => new()
     {
@@ -137,5 +138,20 @@ public class SubmissionsAppServiceTests
         A.CallTo(() => _submissions.DeleteAsync("s1")).Returns(true);
 
         (await _sut.DeleteAsync("user", "s1")).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Допустимые статусы: new, processed, spam")]
+    [InlineData("en-US, ru-RU;q=0.8", "Allowed statuses: new, processed, spam")]
+    public async Task ShouldLocalizeError_WhenPatchStatusIsInvalid(string acceptLanguage, string expectedMessage)
+    {
+        var sut = new SubmissionsAppService(_submissions, _forms, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+        A.CallTo(() => _submissions.GetByIdAsync("s1")).Returns(CreateSubmission());
+
+        var act = () => sut.PatchAsync("user", "s1", new SubmissionPatchRequest("bogus", null));
+        var ex = (await act.Should().ThrowAsync<DomainValidationException>()).Which;
+
+        ex.Code.Should().Be("invalid_status");
+        ex.Message.Should().Be(expectedMessage);
     }
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api';
-import type { PageSummary, VirtualHost } from '../../shared/types';
+import type { PageSummary, PageDomainOption } from '../../shared/types';
 import { useT } from '../../i18n';
 
 export function CreatePageModal({ onClose }: { onClose: () => void }) {
@@ -14,8 +14,8 @@ export function CreatePageModal({ onClose }: { onClose: () => void }) {
   const [domain, setDomain] = useState('');
 
   const { data: virtualHosts } = useQuery({
-    queryKey: ['virtual-hosts'],
-    queryFn: () => api.get<VirtualHost[]>('/virtual-hosts'),
+    queryKey: ['page-domain-options'],
+    queryFn: () => api.get<PageDomainOption[]>('/pages/domain-options'),
     staleTime: 60_000,
   });
 
@@ -72,8 +72,8 @@ export function CreatePageModal({ onClose }: { onClose: () => void }) {
               className="w-full rounded border px-3 py-2 text-sm"
             >
               <option value="">{t('pages.createModal.domainDefault')}</option>
-              {virtualHosts?.map((host) => (
-                <option key={host.id} value={host.domain}>
+              {virtualHosts?.filter((host) => host.domain !== null).map((host) => (
+                <option key={host.domain} value={host.domain ?? ''}>
                   {host.domain}
                 </option>
               ))}
