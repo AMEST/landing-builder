@@ -17,6 +17,8 @@ public static class MongoBsonConfigExtensions
             BsonClassMap.RegisterClassMap<BlockNode>(classMap =>
             {
                 classMap.AutoMap();
+                // Driver 2 stored embedded block IDs as _id; preserve the existing tree format.
+                classMap.GetMemberMap(block => block.Id).SetElementName("_id");
                 classMap.GetMemberMap(block => block.Props).SetSerializer(ObjectPropsBsonSerializer.Instance);
             });
         }

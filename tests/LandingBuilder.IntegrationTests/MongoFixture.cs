@@ -5,7 +5,7 @@ namespace LandingBuilder.IntegrationTests;
 
 public sealed class MongoFixture : IAsyncLifetime
 {
-    private readonly MongoDbContainer _container = new MongoDbBuilder().WithImage("mongo:7.0.16").Build();
+    private readonly MongoDbContainer _container = new MongoDbBuilder("mongo:7.0.16").Build();
     public string ConnectionString => _container.GetConnectionString();
     public UserTestApplication Application { get; private set; } = null!;
     public async Task InitializeAsync()

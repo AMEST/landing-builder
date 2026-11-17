@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MongoDB.Driver;
+using Skidbladnir.DataProtection.MongoDb;
 using Xunit;
 
 namespace LandingBuilder.IntegrationTests;
@@ -28,7 +29,7 @@ public sealed class UserTestApplication : WebApplicationFactory<Program>
     public string DatabaseName { get; private set; } = "lb_users_test_" + Guid.NewGuid().ToString("N");
     public IMongoDatabase Database { get; private set; }
     private readonly string _connection;
-    private readonly string _keys = Path.Combine(Path.GetTempPath(), "lb-test-keys-" + Guid.NewGuid().ToString("N"));
+    private readonly string _keyDatabaseName = "lb_test_keys_" + Guid.NewGuid().ToString("N");
 
     public UserTestApplication(string connection)
     {
@@ -51,7 +52,9 @@ public sealed class UserTestApplication : WebApplicationFactory<Program>
             services.Configure<MongoOptions>(o => { o.ConnectionString = _connection; o.DatabaseName = DatabaseName; });
             services.Configure<AdminSeedOptions>(o => { o.LoginSeed = Login; o.PasswordSeed = Password; });
             services.Configure<MediaOptions>(o => o.AllowedMime = new[] { "image/png", "image/jpeg" });
-            services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(_keys));
+            var keyConnection = new MongoUrlBuilder(_connection)
+                { DatabaseName = _keyDatabaseName, AuthenticationSource = "admin" }.ToString();
+            services.AddDataProtection().PersistKeysToMongoDb(keyConnection, "data_protection_keys");
         });
     }
 
@@ -64,8 +67,8 @@ public sealed class UserTestApplication : WebApplicationFactory<Program>
 
     public async Task StartScenarioAsync()
     {
-        // The external Data Protection library registers a process-wide BSON map once.
         // Reuse the host while resolving repositories against a fresh scenario database.
+        // Data Protection keeps a separate Mongo database for the lifetime of the host.
         _ = Services;
         await Database.Client.DropDatabaseAsync(DatabaseName);
         DatabaseName = "lb_users_test_" + Guid.NewGuid().ToString("N");
@@ -81,7 +84,7 @@ public sealed class UserTestApplication : WebApplicationFactory<Program>
     {
         await DisposeAsync();
         await Database.Client.DropDatabaseAsync(DatabaseName);
-        if (Directory.Exists(_keys)) Directory.Delete(_keys, true);
+        await Database.Client.DropDatabaseAsync(_keyDatabaseName);
     }
 }
 

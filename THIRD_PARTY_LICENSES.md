@@ -6,8 +6,8 @@ The main project is distributed under the Unlicense (see [LICENSE](LICENSE)). Th
 
 | Image | Source | License |
 |---|---|---|
-| `mcr.microsoft.com/dotnet/aspnet:8.0` | Microsoft | .NET / Windows licenses (Microsoft Licensing) |
-| `mcr.microsoft.com/dotnet/sdk:8.0` | Microsoft | .NET / Windows licenses (build stage) |
+| `mcr.microsoft.com/dotnet/aspnet:10.0` | Microsoft | .NET / Windows licenses (Microsoft Licensing) |
+| `mcr.microsoft.com/dotnet/sdk:10.0` | Microsoft | .NET / Windows licenses (build stage) |
 | `node:20-alpine` | Node.js | MIT (this container is only used on the build stage) |
 | `mongo:7` | MongoDB | **SSPL-1.0** (MongoDB Community Server) |
 
@@ -15,18 +15,19 @@ The main project is distributed under the Unlicense (see [LICENSE](LICENSE)). Th
 > **Server Side Public License v1 (SSPL)**. If you use it commercially as a
 > "database as a service", review the SSPL terms.
 
-## Backend (.NET 8)
+## Backend (.NET 10)
 
 | Package | License |
 |---|---|
 | ASP.NET Core / Microsoft.AspNetCore.App (shared framework `Microsoft.NET.Sdk.Web`) | MIT |
 | Microsoft.Extensions.* (Options, Logging.Abstractions, Memory, DependencyInjection) | MIT |
-| MongoDB.Driver / MongoDB.Bson / MongoDB.Driver.GridFS (v2.24.0) | Apache-2.0 |
+| MongoDB.Driver / MongoDB.Bson (v3.14.0; GridFS included in MongoDB.Driver) | Apache-2.0 |
 | Riok.Mapperly (v3.4.0) | MIT |
 | Scrypt.NET (v1.3.0) | ISC |
-| Serilog.AspNetCore (v8.0.0) | Apache-2.0 |
-| Serilog.Sinks.Console (v5.0.1) | Apache-2.0 |
-| Skidbladnir.DataProtection.MongoDB (v2.0.0) | MIT |
+| Serilog.AspNetCore (v10.0.0) | Apache-2.0 |
+| Serilog.Sinks.Console (v6.1.1) | Apache-2.0 |
+| Skidbladnir.DataProtection.MongoDb (local adaptation in `src/`; upstream license included there) | GPL-3.0 |
+| Skidbladnir.Modules (v2.0.0; upstream repository license) | GPL-3.0 |
 
 ## Frontend (React + Vite)
 

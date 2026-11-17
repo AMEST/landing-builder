@@ -2,7 +2,7 @@
 
 [🇷🇺 Русский](README.md) · [🇬🇧 English](README_EN.md)
 
-Самостоятельно размещаемый конструктор лендингов: backend .NET 8 + MongoDB, SPA-админка (React + Vite) и публичная отдача опубликованных страниц. Лендинги собираются из блоков перетаскиванием в веб-редакторе, блок-схема страницы хранится в MongoDB в виде дерева узлов.
+Самостоятельно размещаемый конструктор лендингов: backend .NET 10 + MongoDB, SPA-админка (React + Vite) и публичная отдача опубликованных страниц. Лендинги собираются из блоков перетаскиванием в веб-редакторе, блок-схема страницы хранится в MongoDB в виде дерева узлов.
 
 Проект выложен в общественное достояние (license: Unlicense) — см. [LICENSE](LICENSE).
 
@@ -25,7 +25,7 @@
 
 | Слой | Стек |
 |---|---|
-| Backend | .NET 8 (ASP.NET Core), MongoDB (MongoDB.Driver), Riok.Mapperly, Scrypt.NET, Serilog, Skidbladnir.DataProtection.MongoDB |
+| Backend | .NET 10 (ASP.NET Core), MongoDB (MongoDB.Driver), Riok.Mapperly, Scrypt.NET, Serilog, Skidbladnir.DataProtection.MongoDB |
 | Frontend | React 18, Vite 5, TypeScript, TanStack Query, zustand, react-router, Tailwind CSS, @dnd-kit, Tiptap, react-hook-form, zod |
 | Инфраструктура | Docker или Podman (сервисы `web` + `mongo`), Compose-сеть, health-check MongoDB |
 
@@ -34,7 +34,7 @@
 ## Требования
 
 - **Контейнерный runtime — один на выбор**: Docker Engine/Docker Desktop с Compose (`docker compose`) либо Podman 4+ с установленным `podman-compose`. Runtime должен быть запущен; на macOS/Windows для Podman запустите Podman machine.
-- **Для локальной разработки вне контейнеров**: .NET SDK 8 и Node.js 20+ (npm). При сборке через Compose они устанавливаются внутри build-образов.
+- **Для локальной разработки вне контейнеров**: .NET SDK 10 и Node.js 20+ (npm). При сборке через Compose они устанавливаются внутри build-образов.
 - **База данных**: MongoDB 7 поднимается сервисом `mongo` из `docker-compose.yml`; порт БД доступен внутри Compose-сети.
 - Учётные данные админки задаются через окружение или генерируются при первом старте для демо/тестов (см. ниже).
 
@@ -166,6 +166,7 @@ landing-constructor/
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout, Login
 │       ├── renderer/             # BlockRenderer (порядок блоков в index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/, usePageTitle.ts
+├── src/Skidbladnir.DataProtection.MongoDb/ # Локальная адаптация провайдера под .NET 10 / MongoDB.Driver 3
 └── backend/
     ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (тонкие), GlobalExceptionHandler,
     │                             #   Services/ (AppServices — application-слой), Mappers/ (Mapperly),
@@ -180,6 +181,9 @@ landing-constructor/
 
 - `Shared` ничего не референсит; `Data` → `Core`; `Core` — автономен (только домен).
 - `Api` → `Core`, `Data`, `Shared` (+ Mapperly/Scrypt): composition root, HTTP, application-слой `Services/`, мапперы.
+- Провайдер Data Protection временно подключён из `src/Skidbladnir.DataProtection.MongoDb`,
+  чтобы сохранить ключи и сессии при переходе на MongoDB.Driver 3.14.0; изменения для переноса
+  в Skidbladnir описаны в [README провайдера](src/Skidbladnir.DataProtection.MongoDb/README.md).
 - DI-регистрации сгруппированы в extension-методы: `Api/ServiceCollectionExtensions`
   (`AddApplicationOptions`, `AddAuth`, `AddAppServices`, `AddApiInfrastructure`)
   и `Data/DataServiceCollectionExtensions` (`AddRepositories`); в `Program.cs` — только

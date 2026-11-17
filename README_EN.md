@@ -2,7 +2,7 @@
 
 [🇷🇺 Русский](README.md) · [🇬🇧 English](README_EN.md)
 
-A self-hosted landing page builder: .NET 8 + MongoDB backend, a SPA admin panel (React + Vite), and public serving of published pages. Landing pages are built by dragging blocks in a web editor; the page block-tree is stored in MongoDB.
+A self-hosted landing page builder: .NET 10 + MongoDB backend, a SPA admin panel (React + Vite), and public serving of published pages. Landing pages are built by dragging blocks in a web editor; the page block-tree is stored in MongoDB.
 
 Released into the public domain under the Unlicense — see [LICENSE](LICENSE).
 
@@ -25,7 +25,7 @@ Released into the public domain under the Unlicense — see [LICENSE](LICENSE).
 
 | Layer | Stack |
 |---|---|
-| Backend | .NET 8 (ASP.NET Core), MongoDB (MongoDB.Driver), Riok.Mapperly, Scrypt.NET, Serilog, Skidbladnir.DataProtection.MongoDB |
+| Backend | .NET 10 (ASP.NET Core), MongoDB (MongoDB.Driver), Riok.Mapperly, Scrypt.NET, Serilog, Skidbladnir.DataProtection.MongoDB |
 | Frontend | React 18, Vite 5, TypeScript, TanStack Query, zustand, react-router, Tailwind CSS, @dnd-kit, Tiptap, react-hook-form, zod |
 | Infrastructure | Docker or Podman (`web` + `mongo` services), Compose networking, MongoDB health-check |
 
@@ -34,7 +34,7 @@ A full list of dependencies and their licenses: [THIRD_PARTY_LICENSES.md](THIRD_
 ## Requirements
 
 - **Choose one container runtime**: Docker Engine/Docker Desktop with Compose (`docker compose`), or Podman 4+ with `podman-compose` installed. The runtime must be running; on macOS/Windows, start the Podman machine when using Podman.
-- **For local development outside containers**: .NET SDK 8 and Node.js 20+ (npm). Compose builds use SDKs from the build images.
+- **For local development outside containers**: .NET SDK 10 and Node.js 20+ (npm). Compose builds use SDKs from the build images.
 - **Database**: MongoDB 7 runs as the `mongo` service from `docker-compose.yml`; its port is accessible within the Compose network.
 - Admin credentials come from the environment, or are generated on the first start for demo/test installations (see below).
 
@@ -166,6 +166,7 @@ landing-constructor/
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout, Login
 │       ├── renderer/             # BlockRenderer (block order in index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/, usePageTitle.ts
+├── src/Skidbladnir.DataProtection.MongoDb/ # Local provider adaptation for .NET 10 / MongoDB.Driver 3
 └── backend/
     ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (thin), GlobalExceptionHandler,
     │                             #   Services/ (AppServices — application layer), Mappers/ (Mapperly),
@@ -180,6 +181,9 @@ landing-constructor/
 
 - `Shared` references nothing; `Data` → `Core`; `Core` is self-contained (domain only).
 - `Api` → `Core`, `Data`, `Shared` (+ Mapperly/Scrypt): composition root, HTTP, application layer `Services/`, mappers.
+- Data Protection temporarily references `src/Skidbladnir.DataProtection.MongoDb` to preserve
+  existing keys and sessions when upgrading to MongoDB.Driver 3.14.0. Changes to move back
+  to Skidbladnir are listed in the [provider README](src/Skidbladnir.DataProtection.MongoDb/README.md).
 - DI registrations are grouped into extension methods: `Api/ServiceCollectionExtensions`
   (`AddApplicationOptions`, `AddAuth`, `AddAppServices`, `AddApiInfrastructure`)
   and `Data/DataServiceCollectionExtensions` (`AddRepositories`); `Program.cs` keeps only
