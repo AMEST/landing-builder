@@ -166,7 +166,6 @@ landing-constructor/
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout, Login
 │       ├── renderer/             # BlockRenderer (порядок блоков в index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/, usePageTitle.ts
-├── src/Skidbladnir.DataProtection.MongoDb/ # Локальная адаптация провайдера под .NET 10 / MongoDB.Driver 3
 └── backend/
     ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (тонкие), GlobalExceptionHandler,
     │                             #   Services/ (AppServices — application-слой), Mappers/ (Mapperly),
@@ -174,6 +173,7 @@ landing-constructor/
     ├── LandingBuilder.Core/      # Только домен: модели, интерфейсы репозиториев, доменные сервисы,
     │                             #   Settings/, исключение DomainValidationException
     ├── LandingBuilder.Data/      # MongoDB-репозитории (Repositories/), Bson/ (кастомные BSON-сериализаторы)
+    ├── Skidbladnir.DataProtection.MongoDb/ # Локальная адаптация провайдера под .NET 10 / MongoDB.Driver 3
     └── LandingBuilder.Shared/    # Только DTO (позиционные record, одна строка), никакой логики
 ```
 
@@ -181,9 +181,9 @@ landing-constructor/
 
 - `Shared` ничего не референсит; `Data` → `Core`; `Core` — автономен (только домен).
 - `Api` → `Core`, `Data`, `Shared` (+ Mapperly/Scrypt): composition root, HTTP, application-слой `Services/`, мапперы.
-- Провайдер Data Protection временно подключён из `src/Skidbladnir.DataProtection.MongoDb`,
+- Провайдер Data Protection временно подключён из `backend/Skidbladnir.DataProtection.MongoDb`,
   чтобы сохранить ключи и сессии при переходе на MongoDB.Driver 3.14.0; изменения для переноса
-  в Skidbladnir описаны в [README провайдера](src/Skidbladnir.DataProtection.MongoDb/README.md).
+  в Skidbladnir описаны в [README провайдера](backend/Skidbladnir.DataProtection.MongoDb/README.md).
 - DI-регистрации сгруппированы в extension-методы: `Api/ServiceCollectionExtensions`
   (`AddApplicationOptions`, `AddAuth`, `AddAppServices`, `AddApiInfrastructure`)
   и `Data/DataServiceCollectionExtensions` (`AddRepositories`); в `Program.cs` — только

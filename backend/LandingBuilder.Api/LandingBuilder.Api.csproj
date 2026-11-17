@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Skidbladnir.DataProtection.MongoDb\Skidbladnir.DataProtection.MongoDb.csproj" />
+    <ProjectReference Include="..\Skidbladnir.DataProtection.MongoDb\Skidbladnir.DataProtection.MongoDb.csproj" />
     <ProjectReference Include="..\LandingBuilder.Core\LandingBuilder.Core.csproj" />
     <ProjectReference Include="..\LandingBuilder.Data\LandingBuilder.Data.csproj" />
     <ProjectReference Include="..\LandingBuilder.Shared\LandingBuilder.Shared.csproj" />

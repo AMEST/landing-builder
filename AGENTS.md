@@ -21,19 +21,19 @@ landing-constructor/
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout/ChangePasswordPage, Login
 │       ├── renderer/             # BlockRenderer (block order in index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/
-├── src/Skidbladnir.DataProtection.MongoDb/ # Local upstream provider adaptation for .NET 10 / MongoDB.Driver 3
 └── backend/
     ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (thin), GlobalExceptionHandler,
     │                             #   Services/ (AppServices — application layer), Mappers/ (Mapperly), Seeding/
     ├── LandingBuilder.Core/      # Domain only: Models, repository interfaces, domain services
     │                             #   (validators, anti-spam, telegram, RateLimiter), Settings/, DomainValidationException
     ├── LandingBuilder.Data/      # MongoDB repositories (Repositories/), Bson/ (custom BSON serializers)
+    ├── Skidbladnir.DataProtection.MongoDb/ # Local upstream provider adaptation for .NET 10 / MongoDB.Driver 3
     └── LandingBuilder.Shared/    # DTO only (positional records, one line). No logic.
 ```
 
 ### Key Layers and Dependencies
 - `Shared` references nothing; `Data` → `Core`; `Core` is autonomous (domain only, no DTO/mappers);
-- The Data Protection provider is temporarily copied from Skidbladnir into `src/` (see its README).
+- The Data Protection provider is temporarily copied from Skidbladnir into `backend/Skidbladnir.DataProtection.MongoDb/` (see its README).
   Preserve its legacy key document format. Its `IXmlRepository` contract requires synchronous
   driver calls; this upstream framework boundary is the exception to the async-only rule below.
 - `Api` → `Core`, `Data`, `Shared` + Mapperly/Scrypt (composition root, HTTP, DI, application-layer Services/, mappers/);

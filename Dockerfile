@@ -4,10 +4,9 @@ COPY backend/LandingBuilder.Api/LandingBuilder.Api.csproj backend/LandingBuilder
 COPY backend/LandingBuilder.Core/LandingBuilder.Core.csproj backend/LandingBuilder.Core/
 COPY backend/LandingBuilder.Data/LandingBuilder.Data.csproj backend/LandingBuilder.Data/
 COPY backend/LandingBuilder.Shared/LandingBuilder.Shared.csproj backend/LandingBuilder.Shared/
-COPY src/Skidbladnir.DataProtection.MongoDb/Skidbladnir.DataProtection.MongoDb.csproj src/Skidbladnir.DataProtection.MongoDb/
+COPY backend/Skidbladnir.DataProtection.MongoDb/Skidbladnir.DataProtection.MongoDb.csproj backend/Skidbladnir.DataProtection.MongoDb/
 RUN dotnet restore backend/LandingBuilder.Api/LandingBuilder.Api.csproj
 COPY backend/ backend/
-COPY src/ src/
 RUN dotnet publish backend/LandingBuilder.Api/LandingBuilder.Api.csproj -c Release -o /dist/app
 
 FROM node:20-alpine AS frontend-build

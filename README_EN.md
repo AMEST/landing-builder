@@ -166,7 +166,6 @@ landing-constructor/
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout, Login
 │       ├── renderer/             # BlockRenderer (block order in index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/, usePageTitle.ts
-├── src/Skidbladnir.DataProtection.MongoDb/ # Local provider adaptation for .NET 10 / MongoDB.Driver 3
 └── backend/
     ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (thin), GlobalExceptionHandler,
     │                             #   Services/ (AppServices — application layer), Mappers/ (Mapperly),
@@ -174,6 +173,7 @@ landing-constructor/
     ├── LandingBuilder.Core/      # Domain only: models, repository interfaces, domain services,
     │                             #   Settings/, DomainValidationException
     ├── LandingBuilder.Data/      # MongoDB repositories (Repositories/), Bson/ (custom BSON serializers)
+    ├── Skidbladnir.DataProtection.MongoDb/ # Local provider adaptation for .NET 10 / MongoDB.Driver 3
     └── LandingBuilder.Shared/    # DTOs only (positional one-line records), no logic
 ```
 
@@ -181,9 +181,9 @@ landing-constructor/
 
 - `Shared` references nothing; `Data` → `Core`; `Core` is self-contained (domain only).
 - `Api` → `Core`, `Data`, `Shared` (+ Mapperly/Scrypt): composition root, HTTP, application layer `Services/`, mappers.
-- Data Protection temporarily references `src/Skidbladnir.DataProtection.MongoDb` to preserve
+- Data Protection temporarily references `backend/Skidbladnir.DataProtection.MongoDb` to preserve
   existing keys and sessions when upgrading to MongoDB.Driver 3.14.0. Changes to move back
-  to Skidbladnir are listed in the [provider README](src/Skidbladnir.DataProtection.MongoDb/README.md).
+  to Skidbladnir are listed in the [provider README](backend/Skidbladnir.DataProtection.MongoDb/README.md).
 - DI registrations are grouped into extension methods: `Api/ServiceCollectionExtensions`
   (`AddApplicationOptions`, `AddAuth`, `AddAppServices`, `AddApiInfrastructure`)
   and `Data/DataServiceCollectionExtensions` (`AddRepositories`); `Program.cs` keeps only
