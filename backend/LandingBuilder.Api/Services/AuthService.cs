@@ -10,7 +10,8 @@ public enum PasswordChangeResult
     Success,
     UserNotFound,
     WrongCurrentPassword,
-    TooShort
+    InvalidPassword,
+    Conflict
 }
 
 public class AuthService : IAuthService
@@ -27,31 +28,35 @@ public class AuthService : IAuthService
 
     public async Task<User?> ValidateCredentialsAsync(string login, string password)
     {
-        var user = await _userRepository.GetByLoginAsync(login);
-        if (user is null || !user.IsActive)
+        if (password.Length > 128) return null;
+        var user = await _userRepository.GetByLoginAsync(UserValidation.NormalizeLogin(login));
+        if (user is null || !user.IsActive || !UserRoles.All.Contains(user.Role))
             return null;
         if (!_encoder.Compare(password, user.PasswordHash))
             return null;
 
-        user.LastLoginAt = DateTime.UtcNow;
-        await _userRepository.UpdateAsync(user);
+        var timestamp = DateTime.UtcNow;
+        if (!await _userRepository.TouchLastLoginAsync(user.Id, user.SecurityVersion, timestamp))
+            return null;
+        user.LastLoginAt = timestamp;
         return user;
     }
 
     public async Task<PasswordChangeResult> ChangePasswordAsync(
         string userId, string currentPassword, string newPassword)
     {
-        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 8)
-            return PasswordChangeResult.TooShort;
+        if (!UserValidation.IsValidPassword(newPassword))
+            return PasswordChangeResult.InvalidPassword;
 
         var user = await _userRepository.GetByIdAsync(userId);
-        if (user is null)
+        if (user is null || !user.IsActive || !UserRoles.All.Contains(user.Role))
             return PasswordChangeResult.UserNotFound;
         if (!_encoder.Compare(currentPassword, user.PasswordHash))
             return PasswordChangeResult.WrongCurrentPassword;
 
-        user.PasswordHash = _encoder.Encode(newPassword);
-        await _userRepository.UpdateAsync(user);
+        if (await _userRepository.ChangePasswordAsync(user.Id, _encoder.Encode(newPassword), user.Revision) is null)
+            return PasswordChangeResult.Conflict;
+        _logger.LogInformation("User {UserId} changed their password", userId);
         return PasswordChangeResult.Success;
     }
 }

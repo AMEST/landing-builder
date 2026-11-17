@@ -15,7 +15,7 @@ public class SiteSettingsAppServiceTests
     public SiteSettingsAppServiceTests()
     {
         _sut = new SiteSettingsAppService(
-            _settings, Options.Create(new SecurityOptions { AllowUnsafeHtml = true }));
+            _settings, Options.Create(new SecurityOptions { AllowUnsafeHtml = true }), A.Fake<IUserAccessAppService>());
     }
 
     private static SiteSettingsAppService CreateWithSecurity(bool allowUnsafeHtml, out ISiteSettingsRepository repo)
@@ -23,7 +23,7 @@ public class SiteSettingsAppServiceTests
         repo = A.Fake<ISiteSettingsRepository>();
         var settingsRepo = repo;
         return new SiteSettingsAppService(
-            settingsRepo, Options.Create(new SecurityOptions { AllowUnsafeHtml = allowUnsafeHtml }));
+            settingsRepo, Options.Create(new SecurityOptions { AllowUnsafeHtml = allowUnsafeHtml }), A.Fake<IUserAccessAppService>());
     }
 
     [Fact]

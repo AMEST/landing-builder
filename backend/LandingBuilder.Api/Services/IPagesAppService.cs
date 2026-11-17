@@ -5,6 +5,7 @@ namespace LandingBuilder.Api.Services;
 public interface IPagesAppService
 {
     Task<List<PageSummaryDto>> ListAsync(string userId);
+    Task<List<PageDomainOptionDto>> DomainOptionsAsync(string userId);
     Task<PageDto?> GetAsync(string userId, string id);
     Task<PageSummaryDto> CreateAsync(string userId, CreatePageRequest request);
     Task<PageSummaryDto?> UpdateAsync(string userId, string id, UpdatePageRequest request);

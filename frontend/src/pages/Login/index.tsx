@@ -1,5 +1,6 @@
+import { allowedReturnPath } from '../../shared/permissions';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../features/auth/store';
 import { ApiError } from '../../shared/api';
 import { useAdminPageTitle } from '../../shared/usePageTitle';
@@ -11,6 +12,7 @@ export function LoginPage() {
   useAdminPageTitle(t('login.title'));
   const { user, status, init, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [loginValue, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -21,8 +23,9 @@ export function LoginPage() {
   }, [status, init]);
 
   useEffect(() => {
-    if (status === 'authenticated' && user) navigate('/admin', { replace: true });
-  }, [status, user, navigate]);
+    if (status === 'authenticated' && user)
+      navigate(allowedReturnPath(user, location.state?.from), { replace: true });
+  }, [status, user, navigate, location.state]);
 
   if (status === 'loading') return <FullPageLoader />;
 
@@ -32,7 +35,6 @@ export function LoginPage() {
     setLoading(true);
     try {
       await login(loginValue, password);
-      navigate('/admin', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) setError(err.message);
       else setError(t('login.networkError'));

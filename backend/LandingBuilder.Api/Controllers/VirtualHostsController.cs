@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using System.Security.Claims;
 using LandingBuilder.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -6,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace LandingBuilder.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = UserPermissions.Domains)]
 [Route("api/virtual-hosts")]
 public class VirtualHostsController : ControllerBase
 {

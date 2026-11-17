@@ -18,7 +18,7 @@ Released into the public domain under the Unlicense — see [LICENSE](LICENSE).
 - **Backup**: export content (pages, forms, submissions, settings) to JSON and media to ZIP, import with a full replace — for site migration and restore.
 - **Site settings**: site title, favicon, global CSS, meta-description and og:image.
 - **SEO for crawlers without JS**: when serving `index.html` the server injects `<title>`, `description` and Open Graph tags (site-wide from settings, or the specific page's SEO for `/` and `/:slug`); values are cached for 5 minutes.
-- **Authentication**: cookie sessions (Data Protection keys stored in MongoDB), password change, role-based access.
+- **Users and access**: admin/editor/manager roles, user and password management, a protected original admin, and session revocation after access changes. Editors manage content and submissions; managers work with submissions only.
 - **Single image monolith**: `frontend/` is built into `wwwroot` during the `web` Docker image build.
 
 ## Technology stack
@@ -27,88 +27,118 @@ Released into the public domain under the Unlicense — see [LICENSE](LICENSE).
 |---|---|
 | Backend | .NET 8 (ASP.NET Core), MongoDB (MongoDB.Driver), Riok.Mapperly, Scrypt.NET, Serilog, Skidbladnir.DataProtection.MongoDB |
 | Frontend | React 18, Vite 5, TypeScript, TanStack Query, zustand, react-router, Tailwind CSS, @dnd-kit, Tiptap, react-hook-form, zod |
-| Infrastructure | Docker/podman (`web` + `mongodb` images), host networking, health-check |
+| Infrastructure | Docker or Podman (`web` + `mongo` services), Compose networking, MongoDB health-check |
 
 A full list of dependencies and their licenses: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ## Requirements
 
-- **Runtime**: Docker or podman (podman >= 4 is recommended; podman 3.4 uses host networking — see `docker-compose.yml`).
-- **To build from source**: .NET SDK 8 and Node.js 20+ (npm).
-- **Database**: MongoDB 7 (started as a separate container from `docker-compose.yml`; port 27017 on the host).
-- Admin credentials are configured via environment variables (see below) and are never stored in code.
+- **Choose one container runtime**: Docker Engine/Docker Desktop with Compose (`docker compose`), or Podman 4+ with `podman-compose` installed. The runtime must be running; on macOS/Windows, start the Podman machine when using Podman.
+- **For local development outside containers**: .NET SDK 8 and Node.js 20+ (npm). Compose builds use SDKs from the build images.
+- **Database**: MongoDB 7 runs as the `mongo` service from `docker-compose.yml`; its port is accessible within the Compose network.
+- Admin credentials come from the environment, or are generated on the first start for demo/test installations (see below).
 
 ## Deployment
 
 MongoDB data lives in the `mongo_data` volume — it survives `web` container recreation.
 
-```bash
-# build the web image (internally: .NET publish + frontend build into wwwroot)
-docker-compose build web          # or: podman-compose build web
+When updating, keep the existing Compose project name (`-p` or `COMPOSE_PROJECT_NAME`) to reuse the existing data volume.
 
-# important: the container is not recreated on its own — building the image is not enough
-podman stop landing-constructor_web_1
-podman rm landing-constructor_web_1
-podman-compose up -d
+Docker:
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Podman:
+
+```bash
+podman-compose up -d --build
+podman-compose ps
+```
+
+With an external Compose provider configured, [`podman compose`](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) can replace `podman-compose`. Run all commands from the repository root.
+
+To apply source changes, rebuild the image and explicitly recreate `web`:
+
+```bash
+# Docker
+docker compose build web
+docker compose up -d --force-recreate web
+
+# Podman
+podman-compose build web
+podman-compose up -d --force-recreate web
 ```
 
 After startup:
 
 - SPA admin and public landing pages — `http://localhost:8080`;
 - health-check — `http://localhost:8080/health`;
-- web talks to Mongo via `mongodb://localhost:27017` (host network).
+- web reaches Mongo at `mongodb://mongo:27017` through [Compose service networking and DNS](https://docs.docker.com/compose/how-tos/networking/). The `web` service waits for MongoDB's health-check to succeed.
 
 ### Environment variables (`web` container)
 
 | Variable | Description | Default |
 |---|---|---|
-| `Mongo__ConnectionString` | MongoDB connection string | `mongodb://localhost:27017` |
-| `Mongo__DatabaseName` | Database name | taken from connection string |
+| `WEB_PORT` | Application port published on the host | `8080` |
+| `Mongo__ConnectionString` | MongoDB connection string | `mongodb://mongo:27017` |
+| `Mongo__DatabaseName` | Database name | `landing` |
 | `Session__TtlDays` | Session cookie lifetime (1..90) | `7` |
 | `Session__Secure` | Force the `Secure` flag on the session cookie (HTTPS-only); `false` — Secure only on HTTPS requests | `false` |
 | `Security__AllowUnsafeHtml` | Allow arbitrary HTML/CSS/JS in html blocks without sanitization (JS execution on the frontend) | `false` |
 | `Media__MaxSizeMb` | Max upload size in MB (1..100) | `10` |
-| `Media__AllowedMime` | Allowed MIME types (comma-separated) | empty |
+| `Media__AllowedMime__0`, `Media__AllowedMime__1`, … | Allowed MIME types; edit the `web` service's `environment` | PNG, JPEG, WebP, GIF, PDF, MP4 |
 | `Telegram__BotToken` | Telegram bot token for form notifications | empty |
-| `AdminSeed__LoginSeed` | Superadmin login used on seeding | generated |
-| `AdminSeed__PasswordSeed` | Superadmin password used on seeding | generated |
+| `AdminSeed__LoginSeed` | Original protected administrator's login | generated |
+| `AdminSeed__PasswordSeed` | Original protected administrator's password | generated |
+| `AdminSeed__ProtectedAdminId` | Original admin ID for an ambiguous legacy migration | inferred from a single legacy superadmin |
 
-## First superadmin login
+Compose forwards values from the environment or a local `.env` file. Do not commit secrets. `AdminSeed__LoginSeed` and `AdminSeed__PasswordSeed` apply when creating an empty database; restarting does not change an existing password.
 
-On the first start (when the `users` collection is empty) a `superadmin` account is created automatically:
+## First administrator login
 
-1. If `AdminSeed__LoginSeed` and/or `AdminSeed__PasswordSeed` are set, they are used.
-2. Otherwise the login and password are **generated randomly** and printed **once at creation time** into the `web` container log as a `SUPERADMIN CREATED` banner (save them now — they will not be shown again).
+On the first start (when the `users` collection is empty), a protected `admin` account is created automatically. It cannot be deleted or demoted.
+
+1. The primary setup uses `AdminSeed__LoginSeed` and `AdminSeed__PasswordSeed` from the environment or user-secrets. The configured password is never logged.
+2. Demo/test installations may leave either or both values empty. Missing values are **generated randomly**: an `admin_<word>` login and a password containing 48 hexadecimal characters.
+3. After successful creation with generated values, the `web` log prints a `SUPERADMIN CREATED` banner **once**, containing the login and generated password. A configured password is replaced with a configuration notice. No credential banner is printed when both values are configured.
+4. Save generated credentials on the first start and change the password in the interface. Restarting does not print the credentials again or modify an existing account.
 
 Retrieve the credentials from logs:
 
 ```bash
-podman logs landing-constructor_web_1 2>&1 | grep -A3 "SUPERADMIN CREATED"
+# Docker
+docker compose logs web
+
+# Podman
+podman-compose logs web
 ```
 
-Sign in at `http://localhost:8080/admin/login` (`POST /api/auth/login`). After login a `lb_session` cookie is issued.
+Find `SUPERADMIN CREATED` in the output. Sign in at `http://localhost:8080/admin/login` (`POST /api/auth/login`). After login a `lb_session` cookie is issued.
 
-## Resetting the superadmin password
+## Recovering the original administrator's password
 
-If the password is lost, there are two options:
+If the password is lost, set a new password through `AdminSeed__PasswordSeed` and start the application with `reset-admin`. This updates the protected account in place, preserves its ID and login, and revokes old sessions. Other users are preserved. The new password is required, is not generated automatically, and is never logged.
 
-**Option 1 — `reset-admin` argument** (no DB access required). Deletes all superadmins and creates a new one (credentials from `AdminSeed__*` or generated; printed to the log once):
+With `AdminSeed__PasswordSeed` already set and exported in the current environment, run a temporary container on the same Compose network and database:
 
 ```bash
-podman run --rm --network host \
-  -e Mongo__ConnectionString=mongodb://localhost:27017 \
-  -e Mongo__DatabaseName=landing \
-  localhost/landing-constructor_web:latest \
-  dotnet LandingBuilder.Api.dll reset-admin
+# Docker
+docker compose stop web
+docker compose run --rm --no-deps -e AdminSeed__PasswordSeed web reset-admin
+# After the recovery message, stop the temporary process with Ctrl+C.
+docker compose up -d web
+
+# Podman
+podman-compose stop web
+podman-compose run --rm --no-deps -e AdminSeed__PasswordSeed web reset-admin
+# After the recovery message, stop the temporary process with Ctrl+C.
+podman-compose up -d web
 ```
 
-**Option 2 — drop the `users` collection.** Stop `web`, drop the collection, start again (the seeder recreates the admin):
-
-```bash
-podman stop landing-constructor_web_1
-podman exec -it landing-constructor_mongo_1 mongosh landing_constructor --eval 'db.users.drop()'
-podman-compose up -d
-```
+The recovery process continues normal application startup, so keep the main `web` container stopped until recovery has finished, then start it again.
 
 ## Smoke test after deployment
 
@@ -125,7 +155,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/api/pages # witho
 
 ```
 landing-constructor/
-├── docker-compose.yml            # web (host-network, :8080) + mongodb; mongodb data in volume
+├── docker-compose.yml            # web (:8080) + mongo on a Compose network; database data in volume
 ├── Dockerfile                    # 3 stages: backend publish, frontend build, final (dist into wwwroot)
 ├── frontend/                     # React 18 + Vite 5 + TanStack Query + zustand
 │   └── src/
@@ -160,6 +190,7 @@ landing-constructor/
 ### Main API endpoints
 
 - `api/auth`: `login`, `logout`, `me`, `change-password`.
+- `api/users` (admin): list, create, delete, change role, and reset password.
 - `api/pages`: CRUD, `{id}/publish`, `{id}/home`, `{id}/duplicate`, `{id}/replace`.
 - `api/forms`: CRUD; `{id}/submissions`, `{id}/submissions/export.csv`.
 - `api/submissions`: list with filters/pagination, `export.csv`, `PATCH {id}` (status/notes), `DELETE {id}`.
@@ -183,9 +214,19 @@ cd frontend && npm run build
 
 Change verification order: backend build → frontend build → image rebuild and redeploy → smoke tests of key endpoints (above). If AppServices/controllers were changed, verify a real request with a session cookie via curl.
 
+Run unit, component, and integration tests:
+
+```bash
+dotnet test tests/LandingBuilder.Tests/LandingBuilder.Tests.csproj
+dotnet test tests/LandingBuilder.IntegrationTests/LandingBuilder.IntegrationTests.csproj
+npm --prefix frontend test
+```
+
+Integration tests start a temporary MongoDB through Testcontainers. They require an available Docker API or a configured compatible Podman socket and do not use the application database.
+
 🔓 **Important:** never store admin credentials or DB access in code or commit them — use env / user-secrets only.
 
-### Development mode (without Docker)
+### Development mode (without an application container)
 
 Mongo runs in a container, backend via `dotnet run` from `backend/LandingBuilder.Api/` (by default `http://localhost:5000`; `wwwroot` holds an index stub), frontend dev server via `npm run dev` in `frontend/` (port 5173; dev CORS and a Vite proxy `/api` → `http://localhost:5000` are configured). In dev the API is reached through the proxy at `http://localhost:5173/api`.
 

@@ -17,19 +17,8 @@ public static partial class CredentialGenerator
 
     public static string GenerateLogin() => $"admin_{PickWord()}";
 
-    public static string GeneratePassword()
-    {
-        var words = new List<string>();
-        var pool = new List<string>(Words);
-        for (var i = 0; i < 4; i++)
-        {
-            var idx = RandomNumberGenerator.GetInt32(pool.Count);
-            words.Add(pool[idx]);
-            pool.RemoveAt(idx);
-        }
-        var digits = RandomNumberGenerator.GetInt32(10, 100).ToString("00");
-        return $"{string.Join('-', words)}-{digits}";
-    }
+    public static string GeneratePassword() =>
+        Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
 
     private static string PickWord()
     {

@@ -7,6 +7,9 @@ namespace LandingBuilder.Api.Mappers;
 [Mapper]
 public static partial class FormMapper
 {
+    public static SubmissionFormOptionDto ToSubmissionOption(this Form form) => new(
+        form.Id, form.Name, form.Fields.Select(f => new SubmissionFieldOptionDto(f.Key, f.Label)).ToList());
+
     public static partial FormDto ToDto(this Form form);
     public static partial FormFullDto ToFullDto(this Form form);
     public static partial FormFieldDto ToFieldDto(this FormField field);

@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using System.Globalization;
 using System.Text;
 using LandingBuilder.Core.Interfaces;
@@ -10,18 +11,31 @@ namespace LandingBuilder.Api.Services;
 
 public class SubmissionsAppService : ISubmissionsAppService
 {
+    private readonly IUserAccessAppService _access;
     private readonly ISubmissionRepository _submissions;
     private readonly IFormRepository _forms;
+    private readonly IPreferredLanguageService _language;
 
-    public SubmissionsAppService(ISubmissionRepository submissions, IFormRepository forms)
+    public SubmissionsAppService(
+        ISubmissionRepository submissions, IFormRepository forms, IPreferredLanguageService language, IUserAccessAppService access)
     {
+        _access = access;
         _submissions = submissions;
         _forms = forms;
+        _language = language;
+    }
+
+    public async Task<List<SubmissionFormOptionDto>> FormOptionsAsync(string userId)
+    {
+        await _access.EnsureAsync(userId, UserPermissions.FormOptions);
+        var forms = await _forms.GetAllAsync();
+        return forms.Select(f => f.ToSubmissionOption()).ToList();
     }
 
     public async Task<PagedSubmissionsDto> ListAsync(
         string userId, string? formId, string? status, DateTime? from, DateTime? to, int page, int pageSize)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Submissions);
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
@@ -34,6 +48,7 @@ public class SubmissionsAppService : ISubmissionsAppService
 
     public async Task<CsvFileResult> ExportCsvAsync(string userId, string? formId, string? status)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Submissions);
         var items = await _submissions.GetAllAsync(formId, status, null, null);
 
         var fields = new List<FormField>();
@@ -51,13 +66,15 @@ public class SubmissionsAppService : ISubmissionsAppService
 
     public async Task<SubmissionSummaryDto?> PatchAsync(string userId, string id, SubmissionPatchRequest request)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Submissions);
         var submission = await _submissions.GetByIdAsync(id);
         if (submission is null) return null;
 
         if (!string.IsNullOrWhiteSpace(request.Status))
         {
             if (request.Status is not ("new" or "processed" or "spam"))
-                throw new DomainValidationException("invalid_status", "status: new | processed | spam");
+                throw new DomainValidationException("invalid_status",
+                    _language.Text("Допустимые статусы: new, processed, spam", "Allowed statuses: new, processed, spam"));
             submission.Status = request.Status;
         }
         submission.Notes = request.Notes ?? submission.Notes;
@@ -66,8 +83,11 @@ public class SubmissionsAppService : ISubmissionsAppService
         return submission.ToSummary();
     }
 
-    public async Task<bool> DeleteAsync(string userId, string id) =>
-        await _submissions.DeleteAsync(id);
+    public async Task<bool> DeleteAsync(string userId, string id)
+    {
+        await _access.EnsureAsync(userId, UserPermissions.Submissions);
+        return await _submissions.DeleteAsync(id);
+    }
 
     private static string BuildCsv(List<FormField> fields, List<Submission> items)
     {

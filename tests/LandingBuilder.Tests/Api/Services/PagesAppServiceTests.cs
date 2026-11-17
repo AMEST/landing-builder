@@ -12,7 +12,8 @@ public class PagesAppServiceTests
     private readonly IVirtualHostRepository _hosts = A.Fake<IVirtualHostRepository>();
     private readonly PagesAppService _sut;
 
-    public PagesAppServiceTests() => _sut = new PagesAppService(_repo, _hosts);
+    public PagesAppServiceTests() =>
+        _sut = new PagesAppService(_repo, _hosts, TestLanguage.EnglishPreferred(), A.Fake<IUserAccessAppService>());
 
     private static Page Page(string id = "p1", string slug = "slug", string? domain = null, string status = "draft", bool isHome = false) => new()
     {
@@ -525,5 +526,51 @@ public class PagesAppServiceTests
         A.CallTo(() => _repo.DeleteAsync("p1")).Returns(true);
 
         (await _sut.DeleteAsync("user", "p1")).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Slug должен быть ^[a-z0-9-]{3,64}$")]
+    [InlineData("en-US, ru-RU;q=0.8", "Slug must match ^[a-z0-9-]{3,64}$")]
+    public async Task ShouldLocalizeError_WhenSlugIsInvalid(string acceptLanguage, string expectedMessage)
+    {
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+
+        var ex = await ThrowAsync(() => sut.CreateAsync("user", new CreatePageRequest("INVALID", "Title")));
+
+        ex.Code.Should().Be("invalid_slug");
+        ex.Message.Should().Be(expectedMessage);
+    }
+
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Слишком много блоков (максимум 200)")]
+    [InlineData("en-US, ru-RU;q=0.8", "Too many blocks (maximum 200)")]
+    public async Task ShouldLocalizeError_WhenTreeHasTooManyBlocks(string acceptLanguage, string expectedMessage)
+    {
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page());
+        var root = new BlockDto("root", "section", new Dictionary<string, object>(),
+            Enumerable.Range(0, BlockTreeValidator.MaxBlocks)
+                .Select(i => new BlockDto($"n{i}", "text", new Dictionary<string, object>()))
+                .ToList());
+
+        var ex = await ThrowAsync(() => sut.UpdateAsync("user", "p1", UpdateRequest(root: root)));
+
+        ex.Code.Should().Be("invalid_tree");
+        ex.Message.Should().Be(expectedMessage);
+    }
+
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Некорректная структура блоков: глубина больше 5 или дубликаты Id")]
+    [InlineData("en-US, ru-RU;q=0.8", "Invalid tree structure (depth greater than 5 or duplicate IDs)")]
+    public async Task ShouldLocalizeError_WhenTreeStructureIsInvalid(string acceptLanguage, string expectedMessage)
+    {
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+        A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page());
+
+        var ex = await ThrowAsync(() =>
+            sut.UpdateAsync("user", "p1", UpdateRequest(root: new BlockDto("", "section", new Dictionary<string, object>()))));
+
+        ex.Code.Should().Be("invalid_tree");
+        ex.Message.Should().Be(expectedMessage);
     }
 }

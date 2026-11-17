@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using System.Security.Claims;
 using LandingBuilder.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -5,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace LandingBuilder.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = UserPermissions.Pages)]
 [Route("api/pages")]
 public class PagesController : ControllerBase
 {
@@ -15,6 +16,11 @@ public class PagesController : ControllerBase
     {
         _pages = pages;
     }
+
+    [HttpGet("domain-options")]
+    [Authorize(Policy = UserPermissions.DomainOptions)]
+    public async Task<ActionResult<List<PageDomainOptionDto>>> DomainOptions()
+        => Ok(await _pages.DomainOptionsAsync(CurrentUserId()));
 
     [HttpGet]
     public async Task<ActionResult<List<PageSummaryDto>>> List()

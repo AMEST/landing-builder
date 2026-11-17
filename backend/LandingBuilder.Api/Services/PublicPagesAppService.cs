@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using LandingBuilder.Core.Interfaces;
 using LandingBuilder.Api.Mappers;
 using LandingBuilder.Core.Services;
@@ -7,11 +8,13 @@ namespace LandingBuilder.Api.Services;
 
 public class PublicPagesAppService : IPublicPagesAppService
 {
+    private readonly IUserAccessAppService _access;
     private readonly IPageRepository _pages;
     private readonly IVirtualHostRepository _virtualHosts;
 
-    public PublicPagesAppService(IPageRepository pages, IVirtualHostRepository virtualHosts)
+    public PublicPagesAppService(IPageRepository pages, IVirtualHostRepository virtualHosts, IUserAccessAppService access)
     {
+        _access = access;
         _pages = pages;
         _virtualHosts = virtualHosts;
     }
@@ -30,8 +33,9 @@ public class PublicPagesAppService : IPublicPagesAppService
         return page is not null && page.Status == "published" ? page.ToDto() : null;
     }
 
-    public async Task<PageDto?> PreviewAsync(string id)
+    public async Task<PageDto?> PreviewAsync(string userId, string id)
     {
+        await _access.EnsureAsync(userId, UserPermissions.Pages);
         var page = await _pages.GetByIdAsync(id);
         return page?.ToDto();
     }

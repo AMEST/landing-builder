@@ -1,3 +1,4 @@
+import { useAuth } from '../../features/auth/store';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api';
@@ -16,6 +17,7 @@ export function ChangePasswordPage() {
   const change = useMutation({
     mutationFn: () => api.post<void>('/auth/change-password', form),
     onSuccess: () => {
+      useAuth.getState().clearSession();
       setSaved(true);
       setError('');
       setForm({ currentPassword: '', newPassword: '' });

@@ -1,76 +1,47 @@
-version: '3.8'
-
-# Важно для podman 3.4.x (CNI): compose-сети и статические IP тут НЕ работают.
-#   * podman-compose генерирует conflist с cniVersion 1.0.0, firewall-плагин её
-#     не понимает -> контейнеры молча прицепляются к дефолтной сети `podman`;
-#   * дефолтная сеть создана без плагина dnsname -> DNS имён контейнеров нет,
-#     поэтому `mongo` не резолвится в web;
-#   * podman 3.4 игнорирует сетевые опции (alias=/ip=) и не имеет `network connect --ip`.
-# Поэтому обе службы работают в host-сети: web ходит в Mongo по localhost:27017.
-#
-# На docker или podman >= 4 (netavark + aardvark-dns) можно вернуть стандартный вариант:
-# сети/алиасы заработают автоматически, тогда локальную сеть app-net и extra_hosts
-# можно задействовать как обычно (ниже закомментирован прежний вариант).
-
+# Docker: docker compose up -d --build
+# Podman 4+ with podman-compose: podman-compose up -d --build
+# Both use the Compose network and service DNS; no host networking or fixed container names.
 services:
   mongo:
-    image: mongo:7
-    network_mode: host        # mongod bind-ит 27017 на хосте
+    image: docker.io/library/mongo:7
     environment:
-      MONGO_INITDB_DATABASE: landing
+      MONGO_INITDB_DATABASE: ${Mongo__DatabaseName:-landing}
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 
   web:
+    image: localhost/landing-builder-web:latest
     build:
       context: .
       dockerfile: Dockerfile
-    network_mode: host        # Kestrel слушает :8080 прямо на хосте, порты не публикуем
+    ports:
+      - "${WEB_PORT:-8080}:8080"
     environment:
-      Mongo__ConnectionString: mongodb://localhost:27017
-      Mongo__DatabaseName: landing
-      Session__TtlDays: 7
-      Media__MaxSizeMb: 10
-      Media__AllowedMime: image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4
+      Mongo__ConnectionString: ${Mongo__ConnectionString:-mongodb://mongo:27017}
+      Mongo__DatabaseName: ${Mongo__DatabaseName:-landing}
+      Session__TtlDays: ${Session__TtlDays:-7}
+      Session__Secure: ${Session__Secure:-false}
+      Security__AllowUnsafeHtml: ${Security__AllowUnsafeHtml:-false}
+      Media__MaxSizeMb: ${Media__MaxSizeMb:-10}
+      Media__AllowedMime__0: image/png
+      Media__AllowedMime__1: image/jpeg
+      Media__AllowedMime__2: image/webp
+      Media__AllowedMime__3: image/gif
+      Media__AllowedMime__4: application/pdf
+      Media__AllowedMime__5: video/mp4
+      Telegram__BotToken: ${Telegram__BotToken:-}
+      AdminSeed__LoginSeed: ${AdminSeed__LoginSeed:-}
+      AdminSeed__PasswordSeed: ${AdminSeed__PasswordSeed:-}
+      AdminSeed__ProtectedAdminId: ${AdminSeed__ProtectedAdminId:-}
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
 
 volumes:
   mongo_data:
-
-# Прежний вариант (docker / podman >= 4), для справки:
-# networks:
-#   app-net:
-#     driver: bridge
-#
-# services:
-#   mongo:
-#     image: mongo:7
-#     ports:
-#       - "27017:27017"
-#     environment:
-#       MONGO_INITDB_DATABASE: landing
-#     volumes:
-#       - mongo_data:/data/db
-#     networks:
-#       - app-net
-#
-#   web:
-#     build:
-#       context: .
-#       dockerfile: Dockerfile
-#     ports:
-#       - "8080:8080"
-#     networks:
-#       - app-net
-#     environment:
-#       Mongo__ConnectionString: mongodb://mongo:27017
-#       Mongo__DatabaseName: landing
-#       Session__TtlDays: 7
-#       Media__MaxSizeMb: 10
-#       Media__AllowedMime: image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4
-#     depends_on:
-#       - mongo
-#
-# volumes:
-#   mongo_data:

@@ -79,6 +79,7 @@ function containsNode(node: Block, id: string): boolean {
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 interface EditorState {
+  reset: () => void;
   pageId: string | null;
   tree: Block | null;
   title: string;
@@ -147,6 +148,11 @@ export const useEditor = create<EditorState>((set, get) => {
   };
 
   return {
+    reset: () => set({
+      pageId: null, tree: null, title: '', slug: '', domain: null, status: 'draft',
+      selectedId: null, activeParentId: null, past: [], future: [],
+      dirty: false, saving: 'idle', lastError: '',
+    }),
     pageId: null,
     tree: null,
     title: '',

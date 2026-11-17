@@ -1,3 +1,5 @@
+using LandingBuilder.Api.Authentication;
+using LandingBuilder.Api.Authorization;
 using LandingBuilder.Api.Seeding;
 using LandingBuilder.Api.Services;
 using LandingBuilder.Core.Services;
@@ -57,33 +59,19 @@ public static class ServiceCollectionExtensions
                 options.Cookie.MaxAge = TimeSpan.FromDays(sessionOptions.TtlDays);
                 options.ExpireTimeSpan = TimeSpan.FromDays(sessionOptions.TtlDays);
                 options.SlidingExpiration = true;
-                options.Events = new CookieAuthenticationEvents
-                {
-                    // Для /api отдаём 401/403, а не редирект на логин.
-                    OnRedirectToLogin = ctx =>
-                    {
-                        if (ctx.Request.Path.StartsWithSegments("/api"))
-                        {
-                            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                            return Task.CompletedTask;
-                        }
-                        ctx.Response.Redirect(ctx.RedirectUri);
-                        return Task.CompletedTask;
-                    },
-                    OnRedirectToAccessDenied = ctx =>
-                    {
-                        if (ctx.Request.Path.StartsWithSegments("/api"))
-                        {
-                            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-                            return Task.CompletedTask;
-                        }
-                        ctx.Response.Redirect(ctx.RedirectUri);
-                        return Task.CompletedTask;
-                    },
-                };
+                options.EventsType = typeof(UserCookieEvents);
             });
 
-        services.AddAuthorization();
+        services.AddScoped<UserCookieEvents>();
+        services.AddAuthorization(options =>
+        {
+            foreach (var permission in UserPermissions.All)
+                options.AddPolicy(permission, policy =>
+                    policy.AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme)
+                        .RequireAuthenticatedUser()
+                        .RequireAssertion(context => context.User.FindAll(System.Security.Claims.ClaimTypes.Role)
+                            .Any(claim => UserPermissions.Allows(claim.Value, permission))));
+        });
 
         return services;
     }
@@ -102,6 +90,8 @@ public static class ServiceCollectionExtensions
         services.AddMemoryCache();
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserAccessAppService, UserAccessAppService>();
+        services.AddScoped<IUsersAppService, UsersAppService>();
         services.AddSingleton<RateLimiter>();
         services.AddHostedService<RateLimiterCleanupService>();
         services.AddHttpClient<TelegramNotifier>();
@@ -112,6 +102,9 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddApiInfrastructure(this IServiceCollection services)
     {
+        services.AddHttpContextAccessor();
+        services.AddSingleton<IPreferredLanguageService, PreferredLanguageService>();
+
         services.AddCors(options =>
         {
             options.AddPolicy("dev", policy =>
@@ -125,6 +118,15 @@ public static class ServiceCollectionExtensions
         services.AddProblemDetails();
 
         services.AddControllers();
+
+        // Ошибки биндинга/валидации модели MVC уходят мимо контроллеров и по умолчанию
+        // содержат английские тексты — заменяем на локализованный ApiErrorDto.
+        services.Configure<ApiBehaviorOptions>(options =>
+        {
+            options.InvalidModelStateResponseFactory = ApiErrorResponses.InvalidModelState;
+            options.SuppressMapClientErrors = true;
+        });
+
         services.AddEndpointsApiExplorer();
         services.AddHealthChecks()
             .AddCheck<MongoHealthCheck>("mongo");

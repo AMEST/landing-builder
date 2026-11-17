@@ -6,39 +6,34 @@ namespace LandingBuilder.Tests.Core;
 public class CredentialGeneratorTests
 {
     [Fact]
-    public void ShouldReturnPrefixedLogin_WhenGenerated()
+    public void Should_ReturnPrefixedLogin_WhenGenerated()
     {
         CredentialGenerator.GenerateLogin().Should().MatchRegex("^admin_[a-z]+$");
     }
 
     [Fact]
-    public void ShouldMatchWordPattern_WhenPasswordGenerated()
+    public void Should_ReturnRandomHexPassword_WhenPasswordIsGenerated()
     {
         var password = CredentialGenerator.GeneratePassword();
 
-        password.Should().MatchRegex("^[a-z]+-[a-z]+-[a-z]+-[a-z]+-[0-9]{2}$");
+        password.Should().MatchRegex("^[a-f0-9]{48}$");
     }
 
     [Fact]
-    public void ShouldUseDistinctWords_WhenPasswordGenerated()
+    public void Should_ReturnDifferentPasswords_WhenGeneratedRepeatedly()
     {
-        var password = CredentialGenerator.GeneratePassword();
-        var words = password.Split('-')[..4];
-
-        words.Should().OnlyHaveUniqueItems();
+        Enumerable.Range(0, 50).Select(_ => CredentialGenerator.GeneratePassword())
+            .Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
-    public void ShouldReturnDigitsInRange_WhenPasswordGenerated()
+    public void Should_ReturnValidPassword_WhenGenerated()
     {
-        var password = CredentialGenerator.GeneratePassword();
-        var digits = int.Parse(password[^2..]);
-
-        digits.Should().BeInRange(10, 99);
+        CredentialGenerator.GeneratePassword().Length.Should().BeInRange(8, 128);
     }
 
     [Fact]
-    public void ShouldReturnValidLogins_WhenCalledRepeatedly()
+    public void Should_ReturnValidLogins_WhenCalledRepeatedly()
     {
         var regex = new Regex("^admin_[a-z]+$");
 

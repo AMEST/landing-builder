@@ -13,10 +13,10 @@ public class BlockTreeValidatorTests
     {
         var root = Node("root", "section", new List<BlockNode> { Node("a"), Node("b", "text") });
 
-        var (valid, error) = BlockTreeValidator.Validate(root);
+        var (valid, code) = BlockTreeValidator.Validate(root);
 
         valid.Should().BeTrue();
-        error.Should().BeEmpty();
+        code.Should().BeNull();
     }
 
     [Fact]
@@ -30,10 +30,10 @@ public class BlockTreeValidatorTests
     [Fact]
     public void ShouldReturnInvalid_WhenBlockIdIsEmpty()
     {
-        var (valid, error) = BlockTreeValidator.Validate(Node(id: ""));
+        var (valid, code) = BlockTreeValidator.Validate(Node(id: ""));
 
         valid.Should().BeFalse();
-        error.Should().NotBeEmpty();
+        code.Should().Be(BlockTreeValidator.InvalidStructure);
     }
 
     [Fact]
@@ -52,10 +52,10 @@ public class BlockTreeValidatorTests
     {
         var root = Node("root", "section", new List<BlockNode> { Node("dup"), Node("dup") });
 
-        var (valid, error) = BlockTreeValidator.Validate(root);
+        var (valid, code) = BlockTreeValidator.Validate(root);
 
         valid.Should().BeFalse();
-        error.Should().Contain("дубликаты");
+        code.Should().Be(BlockTreeValidator.InvalidStructure);
     }
 
     [Fact]
@@ -100,9 +100,9 @@ public class BlockTreeValidatorTests
             .ToList();
         var root = Node("root", "section", children);
 
-        var (valid, error) = BlockTreeValidator.Validate(root);
+        var (valid, code) = BlockTreeValidator.Validate(root);
 
         valid.Should().BeFalse();
-        error.Should().Contain(BlockTreeValidator.MaxBlocks.ToString());
+        code.Should().Be(BlockTreeValidator.TooManyBlocks);
     }
 }

@@ -15,14 +15,17 @@ public class FormsAppServiceTests
     private readonly ISubmissionRepository _submissions = A.Fake<ISubmissionRepository>();
     private readonly FormsAppService _sut;
 
-    public FormsAppServiceTests()
-    {
-        var telegram = new TelegramNotifier(
-            new HttpClient(),
-            NullLogger<TelegramNotifier>.Instance,
-            Options.Create(new TelegramOptions()));
-        _sut = new FormsAppService(_forms, _submissions, new RateLimiter(), telegram);
-    }
+    public FormsAppServiceTests() => _sut = CreateSut(TestLanguage.For(TestLanguage.Russian));
+
+    /// <summary>
+    /// Русский Accept-Language в тестах этого класса: проверки ниже сверяют русские
+    /// формулировки ошибок. Для англоязычных текстов собираем сервис через <see cref="CreateSut"/>
+    /// с нужным заголовком.
+    /// </summary>
+    private FormsAppService CreateSut(IPreferredLanguageService language) =>
+        new(_forms, _submissions, new RateLimiter(),
+            new TelegramNotifier(new HttpClient(), NullLogger<TelegramNotifier>.Instance, Options.Create(new TelegramOptions())),
+            language, A.Fake<IUserAccessAppService>());
 
     private static Form CreateForm(params FormField[] fields) => new()
     {
@@ -447,5 +450,19 @@ public class FormsAppServiceTests
 
         ex.Code.Should().Be("rate_limited");
         ex.StatusCode.Should().Be(429);
+    }
+
+    [Theory]
+    [InlineData("ru-RU, en-US;q=0.8", "Название формы обязательно")]
+    [InlineData("en-US, ru-RU;q=0.8", "Form name is required")]
+    public async Task ShouldLocalizeError_WhenFormConfigurationIsInvalid(string acceptLanguage, string expectedMessage)
+    {
+        var sut = CreateSut(TestLanguage.For(acceptLanguage));
+        var request = new FormFullDto("", "", DateTime.UtcNow, new List<FormFieldDto>(), "", "", null, null);
+
+        var ex = await ThrowAsync(() => sut.CreateAsync("user", request));
+
+        ex.Code.Should().Be("invalid_form");
+        ex.Message.Should().Be(expectedMessage);
     }
 }

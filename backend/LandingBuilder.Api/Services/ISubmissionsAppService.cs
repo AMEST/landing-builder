@@ -4,6 +4,7 @@ namespace LandingBuilder.Api.Services;
 
 public interface ISubmissionsAppService
 {
+    Task<List<SubmissionFormOptionDto>> FormOptionsAsync(string userId);
     Task<PagedSubmissionsDto> ListAsync(
         string userId, string? formId, string? status, DateTime? from, DateTime? to, int page, int pageSize);
     Task<CsvFileResult> ExportCsvAsync(string userId, string? formId, string? status);

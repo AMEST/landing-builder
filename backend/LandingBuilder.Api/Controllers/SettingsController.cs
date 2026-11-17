@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using System.Security.Claims;
 using LandingBuilder.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -6,7 +7,7 @@ namespace LandingBuilder.Api.Controllers;
 
 [ApiController]
 [Route("api/settings")]
-[Authorize]
+[Authorize(Policy = UserPermissions.Settings)]
 public class SettingsController : ControllerBase
 {
     private readonly ISiteSettingsAppService _settings;

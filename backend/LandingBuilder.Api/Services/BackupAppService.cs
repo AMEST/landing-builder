@@ -1,3 +1,4 @@
+using LandingBuilder.Api.Authorization;
 using System.IO.Compression;
 using System.Text.Json;
 using LandingBuilder.Api.Mappers;
@@ -12,6 +13,7 @@ namespace LandingBuilder.Api.Services;
 
 public class BackupAppService : IBackupAppService
 {
+    private readonly IUserAccessAppService _access;
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         WriteIndented = true,
@@ -28,6 +30,7 @@ public class BackupAppService : IBackupAppService
     private readonly ISiteSettingsRepository _settings;
     private readonly IMediaRepository _media;
     private readonly IOptions<BackupOptions> _opts;
+    private readonly IPreferredLanguageService _language;
 
     public BackupAppService(
         IPageRepository pages,
@@ -36,8 +39,10 @@ public class BackupAppService : IBackupAppService
         ISubmissionRepository submissions,
         ISiteSettingsRepository settings,
         IMediaRepository media,
-        IOptions<BackupOptions> opts)
+        IOptions<BackupOptions> opts,
+        IPreferredLanguageService language, IUserAccessAppService access)
     {
+        _access = access;
         _pages = pages;
         _virtualHosts = virtualHosts;
         _forms = forms;
@@ -45,10 +50,12 @@ public class BackupAppService : IBackupAppService
         _settings = settings;
         _media = media;
         _opts = opts;
+        _language = language;
     }
 
     public async Task<BackupFileResult> ExportContentAsync(string userId)
     {
+        await _access.EnsureAsync(userId, UserPermissions.ContentBackup);
         var settings = await _settings.GetAsync();
         var pages = await _pages.GetAllAsync();
         var virtualHosts = await _virtualHosts.GetAllAsync();
@@ -71,20 +78,21 @@ public class BackupAppService : IBackupAppService
 
     public async Task<BackupSummaryDto> ImportContentAsync(string userId, byte[] content)
     {
+        await _access.EnsureAsync(userId, UserPermissions.ContentBackup);
         var maxBytes = _opts.Value.MaxContentMb * 1024L * 1024L;
         if (content.Length > maxBytes)
             throw new DomainValidationException("backup_too_large",
-                $"Размер бэкапа превышает лимит {_opts.Value.MaxContentMb} МБ", 400);
+                _language.Text($"Размер бэкапа превышает лимит {_opts.Value.MaxContentMb} МБ", $"Backup exceeds the {_opts.Value.MaxContentMb} MB limit"), 400);
 
         BackupContentDto dto;
         try { dto = JsonSerializer.Deserialize<BackupContentDto>(content, JsonOpts)!; }
-        catch { throw new DomainValidationException("invalid_backup", "Файл не является валидным бэкапом", 400); }
+        catch { throw new DomainValidationException("invalid_backup", _language.Text("Файл не является валидным бэкапом", "File is not a valid backup"), 400); }
 
         if (dto is null)
-            throw new DomainValidationException("invalid_backup", "Файл бэкапа пуст", 400);
+            throw new DomainValidationException("invalid_backup", _language.Text("Файл бэкапа пуст", "Backup file is empty"), 400);
         if (dto.SchemaVersion != BackupSchemaVersion)
             throw new DomainValidationException("unsupported_backup_version",
-                $"Версия формата '{dto.SchemaVersion}' не поддерживается (ожидается '{BackupSchemaVersion}')", 400);
+                _language.Text($"Версия формата '{dto.SchemaVersion}' не поддерживается (ожидается '{BackupSchemaVersion}')", $"Format version '{dto.SchemaVersion}' is not supported (expected '{BackupSchemaVersion}')"), 400);
 
         var pageList = dto.Pages ?? new();
         var hostList = dto.VirtualHosts ?? new();
@@ -134,6 +142,7 @@ public class BackupAppService : IBackupAppService
 
     public async Task<BackupFileResult> ExportMediaAsync(string userId)
     {
+        await _access.EnsureAsync(userId, UserPermissions.MediaBackup);
         var items = await _media.GetAllAsync();
         var manifestEntries = new List<MediaManifestEntryDto>(items.Count);
         var memory = new MemoryStream();
@@ -170,10 +179,11 @@ public class BackupAppService : IBackupAppService
 
     public async Task<BackupSummaryDto> ImportMediaAsync(string userId, byte[] zipContent)
     {
+        await _access.EnsureAsync(userId, UserPermissions.MediaBackup);
         var maxBytes = _opts.Value.MaxMediaMb * 1024L * 1024L;
         if (zipContent.Length > maxBytes)
             throw new DomainValidationException("backup_too_large",
-                $"Размер бэкапа превышает лимит {_opts.Value.MaxMediaMb} МБ", 400);
+                _language.Text($"Размер бэкапа превышает лимит {_opts.Value.MaxMediaMb} МБ", $"Backup exceeds the {_opts.Value.MaxMediaMb} MB limit"), 400);
 
         MediaManifestDto manifest;
         List<MediaRestoreItem> items;
@@ -184,7 +194,7 @@ public class BackupAppService : IBackupAppService
             using var zip = new ZipArchive(archiveStream, ZipArchiveMode.Read);
             var manifestEntry = zip.GetEntry("manifest.json");
             if (manifestEntry is null)
-                throw new DomainValidationException("invalid_backup", "manifest.json не найден в архиве", 400);
+                throw new DomainValidationException("invalid_backup", _language.Text("manifest.json не найден в архиве", "manifest.json was not found in the archive"), 400);
 
             using (var manifestStream = manifestEntry.Open())
             using (var manifestMs = new MemoryStream())
@@ -194,7 +204,7 @@ public class BackupAppService : IBackupAppService
             }
 
             if (manifest is null || manifest.SchemaVersion != BackupSchemaVersion)
-                throw new DomainValidationException("invalid_backup", "Манифест медиа-бэкапа повреждён", 400);
+                throw new DomainValidationException("invalid_backup", _language.Text("Манифест медиа-бэкапа повреждён", "Media backup manifest is invalid"), 400);
 
             items = new List<MediaRestoreItem>(manifest.Files.Count);
             foreach (var entry in manifest.Files)
@@ -202,7 +212,7 @@ public class BackupAppService : IBackupAppService
                 var fileEntry = zip.GetEntry($"media/{entry.Id}");
                 if (fileEntry is null)
                     throw new DomainValidationException("invalid_backup",
-                        $"Файл media/{entry.Id} не найден в архиве", 400);
+                        _language.Text($"Файл media/{entry.Id} не найден в архиве", $"File media/{entry.Id} was not found in the archive"), 400);
 
                 await using var fileStream = fileEntry.Open();
                 using var ms = new MemoryStream();
@@ -223,7 +233,7 @@ public class BackupAppService : IBackupAppService
         catch (DomainValidationException) { throw; }
         catch
         {
-            throw new DomainValidationException("invalid_backup", "Файл не является валидным медиа-бэкапом", 400);
+            throw new DomainValidationException("invalid_backup", _language.Text("Файл не является валидным медиа-бэкапом", "File is not a valid media backup"), 400);
         }
 
         await _media.DeleteAllAsync();
@@ -232,7 +242,7 @@ public class BackupAppService : IBackupAppService
         return new BackupSummaryDto(0, 0, 0, items.Count);
     }
 
-    private static void ValidateVirtualHosts(List<VirtualHostDto> hosts)
+    private void ValidateVirtualHosts(List<VirtualHostDto> hosts)
     {
         var domains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var h in hosts)
@@ -240,14 +250,14 @@ public class BackupAppService : IBackupAppService
             var normalized = VirtualHostValidator.Normalize(h.Domain);
             if (normalized is null || !VirtualHostValidator.IsValid(h.Domain))
                 throw new DomainValidationException("invalid_backup",
-                    $"Некорректный домен virtual host '{h.Domain}' в бэкапе", 400);
+                    _language.Text($"Некорректный домен virtual host '{h.Domain}' в бэкапе", $"Invalid virtual-host domain '{h.Domain}' in backup"), 400);
             if (!domains.Add(normalized))
                 throw new DomainValidationException("invalid_backup",
-                    $"Дублирующийся виртуальный хост '{normalized}' в бэкапе", 400);
+                    _language.Text($"Дублирующийся виртуальный хост '{normalized}' в бэкапе", $"Duplicate virtual host '{normalized}' in backup"), 400);
         }
     }
 
-    private static void ValidatePages(List<PageDto> pages, List<VirtualHostDto> hosts)
+    private void ValidatePages(List<PageDto> pages, List<VirtualHostDto> hosts)
     {
         var knownDomains = hosts
             .Select(h => VirtualHostValidator.Normalize(h.Domain))
@@ -260,19 +270,19 @@ public class BackupAppService : IBackupAppService
         foreach (var p in pages)
         {
             if (string.IsNullOrWhiteSpace(p.Slug))
-                throw new DomainValidationException("invalid_backup", "Страница без slug в бэкапе", 400);
+                throw new DomainValidationException("invalid_backup", _language.Text("Страница без slug в бэкапе", "A page in the backup has no slug"), 400);
             if (p.Root is null)
-                throw new DomainValidationException("invalid_backup", $"Страница '{p.Slug}' без блочного дерева", 400);
+                throw new DomainValidationException("invalid_backup", _language.Text($"Страница '{p.Slug}' без блочного дерева", $"Page '{p.Slug}' has no block tree"), 400);
 
             var domain = VirtualHostValidator.Normalize(p.Domain);
             if (domain is not null && !knownDomains.Contains(domain))
                 throw new DomainValidationException("invalid_backup",
-                    $"Страница '{p.Slug}' привязана к незарегистрированному домену '{domain}'", 400);
+                    _language.Text($"Страница '{p.Slug}' привязана к незарегистрированному домену '{domain}'", $"Page '{p.Slug}' is assigned to unregistered domain '{domain}'"), 400);
 
             var key = $"{domain ?? "default"}/{p.Slug}";
             if (!pageKeys.Add(key))
                 throw new DomainValidationException("invalid_backup",
-                    $"Дублирующийся slug '{p.Slug}' в зоне '{domain ?? "default"}' в бэкапе", 400);
+                    _language.Text($"Дублирующийся slug '{p.Slug}' в зоне '{domain ?? "default"}' в бэкапе", $"Duplicate slug '{p.Slug}' in zone '{domain ?? "default"}' in backup"), 400);
 
             var zone = domain ?? "default";
             if (p.IsHome)
@@ -280,20 +290,20 @@ public class BackupAppService : IBackupAppService
 
             if (homeCounts.GetValueOrDefault(zone) > 1)
                 throw new DomainValidationException("invalid_backup",
-                    $"Несколько домашних страниц в зоне '{zone}' в бэкапе", 400);
+                    _language.Text($"Несколько домашних страниц в зоне '{zone}' в бэкапе", $"Multiple home pages in zone '{zone}' in backup"), 400);
         }
     }
 
-    private static void ValidateForms(List<FormFullDto> forms)
+    private void ValidateForms(List<FormFullDto> forms)
     {
         var ids = new HashSet<string>();
         foreach (var f in forms)
         {
             if (string.IsNullOrWhiteSpace(f.Id))
-                throw new DomainValidationException("invalid_backup", "Форма без Id в бэкапе", 400);
+                throw new DomainValidationException("invalid_backup", _language.Text("Форма без Id в бэкапе", "A form in the backup has no ID"), 400);
             if (!ids.Add(f.Id))
                 throw new DomainValidationException("invalid_backup",
-                    $"Дублирующийся Id формы '{f.Id}' в бэкапе", 400);
+                    _language.Text($"Дублирующийся Id формы '{f.Id}' в бэкапе", $"Duplicate form ID '{f.Id}' in backup"), 400);
         }
     }
 }

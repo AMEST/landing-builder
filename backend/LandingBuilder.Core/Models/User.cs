@@ -12,11 +12,26 @@ public class User
     [BsonElement("login")]
     public string Login { get; set; } = string.Empty;
 
+    [BsonElement("normalizedLogin")]
+    public string NormalizedLogin { get; set; } = string.Empty;
+
     [BsonElement("passwordHash")]
     public string PasswordHash { get; set; } = string.Empty;
 
     [BsonElement("role")]
-    public string Role { get; set; } = "superadmin";
+    public string Role { get; set; } = string.Empty;
+
+    [BsonElement("isProtected")]
+    public bool IsProtected { get; set; }
+
+    [BsonElement("securityVersion")]
+    public long SecurityVersion { get; set; } = 1;
+
+    [BsonElement("revision")]
+    public long Revision { get; set; } = 1;
+
+    [BsonElement("updatedAt")]
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     [BsonElement("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

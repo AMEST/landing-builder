@@ -15,17 +15,20 @@ public class SpaMetaAppService : ISpaMetaAppService
     private readonly IVirtualHostRepository _virtualHosts;
     private readonly ISiteSettingsRepository _settings;
     private readonly IMemoryCache _cache;
+    private readonly IPreferredLanguageService _language;
 
     public SpaMetaAppService(
         IPageRepository pages,
         IVirtualHostRepository virtualHosts,
         ISiteSettingsRepository settings,
-        IMemoryCache cache)
+        IMemoryCache cache,
+        IPreferredLanguageService language)
     {
         _pages = pages;
         _virtualHosts = virtualHosts;
         _settings = settings;
         _cache = cache;
+        _language = language;
     }
 
     public async Task<SpaMetaDto> GetForPathAsync(string host, string path)
@@ -102,7 +105,7 @@ public class SpaMetaAppService : ISpaMetaAppService
         return known is null ? null : known.Domain;
     }
 
-    private static string ComposeTitle(string? pageTitle, string? siteTitle)
+    private string ComposeTitle(string? pageTitle, string? siteTitle)
     {
         pageTitle = Normalize(pageTitle);
         siteTitle = Normalize(siteTitle);
@@ -111,7 +114,7 @@ public class SpaMetaAppService : ISpaMetaAppService
             && !string.Equals(pageTitle, siteTitle, StringComparison.OrdinalIgnoreCase))
             return $"{pageTitle} - {siteTitle}";
 
-        return pageTitle ?? siteTitle ?? "Лендинг";
+        return pageTitle ?? siteTitle ?? _language.Text("Лендинг", "Landing");
     }
 
     private static string? Normalize(string? value)
