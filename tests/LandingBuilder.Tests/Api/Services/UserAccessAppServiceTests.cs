@@ -22,6 +22,7 @@ public class UserAccessAppServiceTests
         using var provider = new ServiceCollection()
             .AddSingleton(access)
             .AddSingleton(A.Fake<IPageRepository>())
+            .AddSingleton(A.Fake<IPageValidationAppService>())
             .AddSingleton(A.Fake<IFormRepository>())
             .AddSingleton(A.Fake<ISubmissionRepository>())
             .AddSingleton(A.Fake<IMediaRepository>())

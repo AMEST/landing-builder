@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using LandingBuilder.Api.Mcp;
 using LandingBuilder.Api.Services;
 using LandingBuilder.Shared.DTOs;
 using Microsoft.AspNetCore.Http;
@@ -17,7 +18,8 @@ public static class SpaFallbackExtensions
     public static void MapSpaFallbackWithMeta(this WebApplication app)
     {
         app.MapWhen(
-            ctx => !ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+            ctx => !ctx.IsMcpRequest()
+                && !ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
                 && !ctx.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
             staticApp =>
             {

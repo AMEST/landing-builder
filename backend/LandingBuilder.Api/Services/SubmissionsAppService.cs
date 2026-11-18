@@ -36,7 +36,7 @@ public class SubmissionsAppService : ISubmissionsAppService
         string userId, string? formId, string? status, DateTime? from, DateTime? to, int page, int pageSize)
     {
         await _access.EnsureAsync(userId, UserPermissions.Submissions);
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, 1_000_000);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var items = await _submissions.GetPagedAsync(formId, status, from, to, page, pageSize);
@@ -46,10 +46,16 @@ public class SubmissionsAppService : ISubmissionsAppService
             items.Select(s => s.ToSummary()).ToList(), total, page, pageSize);
     }
 
-    public async Task<CsvFileResult> ExportCsvAsync(string userId, string? formId, string? status)
+    public async Task<SubmissionSummaryDto?> GetAsync(string userId, string id)
     {
         await _access.EnsureAsync(userId, UserPermissions.Submissions);
-        var items = await _submissions.GetAllAsync(formId, status, null, null);
+        return (await _submissions.GetByIdAsync(id))?.ToSummary();
+    }
+
+    public async Task<CsvFileResult> ExportCsvAsync(string userId, string? formId, string? status, DateTime? from = null, DateTime? to = null)
+    {
+        await _access.EnsureAsync(userId, UserPermissions.Submissions);
+        var items = await _submissions.GetAllAsync(formId, status, from, to);
 
         var fields = new List<FormField>();
         if (!string.IsNullOrWhiteSpace(formId))

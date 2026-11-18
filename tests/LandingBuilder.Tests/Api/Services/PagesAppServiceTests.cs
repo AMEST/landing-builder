@@ -12,8 +12,14 @@ public class PagesAppServiceTests
     private readonly IVirtualHostRepository _hosts = A.Fake<IVirtualHostRepository>();
     private readonly PagesAppService _sut;
 
-    public PagesAppServiceTests() =>
-        _sut = new PagesAppService(_repo, _hosts, TestLanguage.EnglishPreferred(), A.Fake<IUserAccessAppService>());
+    private readonly IPageValidationAppService _validation = A.Fake<IPageValidationAppService>();
+
+    public PagesAppServiceTests()
+    {
+        A.CallTo(() => _validation.ValidateAsync(A<string>._, A<Page>._, false)).Returns(new List<PageValidationIssueDto>());
+        A.CallTo(() => _repo.UpdateAsync(A<Page>._)).ReturnsLazily((Page page) => Task.FromResult<Page?>(page));
+        _sut = new PagesAppService(_repo, _hosts, TestLanguage.EnglishPreferred(), A.Fake<IUserAccessAppService>(), _validation);
+    }
 
     private static Page Page(string id = "p1", string slug = "slug", string? domain = null, string status = "draft", bool isHome = false) => new()
     {
@@ -27,7 +33,7 @@ public class PagesAppServiceTests
     };
 
     private static UpdatePageRequest UpdateRequest(string slug = "valid-slug", string? domain = null, BlockDto? root = null) =>
-        new("Title", slug, "draft", domain, null, root ?? new BlockDto("root", "section", new Dictionary<string, object>()));
+        new("Title", slug, "draft", domain, null, root ?? new BlockDto("root", "section", new Dictionary<string, object>()), 1);
 
     private static async Task<DomainValidationException> ThrowAsync(Func<Task> act) =>
         await Assert.ThrowsAsync<DomainValidationException>(act);
@@ -237,7 +243,7 @@ public class PagesAppServiceTests
         var page = Page();
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(page);
 
-        var result = await _sut.PublishAsync("user", "p1");
+        var result = await _sut.PublishAsync("user", "p1", 1);
 
         page.Status.Should().Be("published");
         page.PublishedAt.Should().NotBeNull();
@@ -249,7 +255,7 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _repo.GetByIdAsync("missing")).Returns((Page?)null);
 
-        (await _sut.PublishAsync("user", "missing")).Should().BeNull();
+        (await _sut.PublishAsync("user", "missing", 1)).Should().BeNull();
     }
 
     [Fact]
@@ -259,7 +265,7 @@ public class PagesAppServiceTests
         page.PublishedAt = DateTime.UtcNow;
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(page);
 
-        await _sut.UnpublishAsync("user", "p1");
+        await _sut.UnpublishAsync("user", "p1", 1);
 
         page.Status.Should().Be("draft");
         page.PublishedAt.Should().BeNull();
@@ -270,12 +276,12 @@ public class PagesAppServiceTests
     {
         var home = Page("p1", "slug", "example.com", "published", true);
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page(domain: "example.com"));
-        A.CallTo(() => _repo.SetHomeAsync("p1", "example.com")).Returns(home);
+        A.CallTo(() => _repo.SetHomeAsync(A<Page>.That.Matches(page => page.Id == "p1" && page.Domain == "example.com"))).Returns(home);
 
-        var result = await _sut.SetHomeAsync("user", "p1");
+        var result = await _sut.SetHomeAsync("user", "p1", 1);
 
         result!.IsHome.Should().BeTrue();
-        A.CallTo(() => _repo.SetHomeAsync("p1", "example.com")).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _repo.SetHomeAsync(A<Page>.That.Matches(page => page.Id == "p1" && page.Domain == "example.com"))).MustHaveHappenedOnceExactly();
     }
 
     [Fact]
@@ -283,7 +289,7 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _repo.GetByIdAsync("missing")).Returns((Page?)null);
 
-        (await _sut.SetHomeAsync("user", "missing")).Should().BeNull();
+        (await _sut.SetHomeAsync("user", "missing", 1)).Should().BeNull();
     }
 
     [Fact]
@@ -366,7 +372,7 @@ public class PagesAppServiceTests
         A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
         A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
 
-        var result = await _sut.DuplicateAsync("user", "p1");
+        var result = await _sut.DuplicateAsync("user", "p1", 1);
 
         created!.Slug.Should().Be("original-2");
         created.Title.Should().Contain("копия");
@@ -382,7 +388,7 @@ public class PagesAppServiceTests
         A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
         A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
 
-        await _sut.DuplicateAsync("user", "p1");
+        await _sut.DuplicateAsync("user", "p1", 1);
 
         created!.Domain.Should().Be("example.com");
     }
@@ -396,7 +402,7 @@ public class PagesAppServiceTests
         A.CallTo(() => _repo.SlugExistsAsync("original-3", null)).Returns(false);
         A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
 
-        await _sut.DuplicateAsync("user", "p1");
+        await _sut.DuplicateAsync("user", "p1", 1);
 
         created!.Slug.Should().Be("original-3");
     }
@@ -411,11 +417,11 @@ public class PagesAppServiceTests
         A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
         A.CallTo(() => _repo.CreateAsync(A<Page>._)).Invokes((Page p) => created = p).Returns(Page());
 
-        await _sut.DuplicateAsync("user", "p1");
+        await _sut.DuplicateAsync("user", "p1", 1);
 
         created!.Root.Should().NotBeSameAs(original.Root);
         created.Root.Children.Should().NotBeSameAs(original.Root.Children);
-        created.Root.Children![0].Id.Should().Be("c");
+        created.Root.Children![0].Id.Should().NotBe("c");
     }
 
     [Fact]
@@ -423,7 +429,7 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _repo.GetByIdAsync("missing")).Returns((Page?)null);
 
-        (await _sut.DuplicateAsync("user", "missing")).Should().BeNull();
+        (await _sut.DuplicateAsync("user", "missing", 1)).Should().BeNull();
     }
 
     [Fact]
@@ -431,7 +437,7 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _repo.GetByIdAsync("source")).Returns(Page("source"));
 
-        var ex = await ThrowAsync(() => _sut.ReplaceAsync("user", "source", new ReplacePageRequest { TargetId = "" }));
+        var ex = await ThrowAsync(() => _sut.ReplaceAsync("user", "source", new ReplacePageRequest { ExpectedRevision = 1, TargetExpectedRevision = 1, TargetId = "" }));
 
         ex.Code.Should().Be("invalid_target");
     }
@@ -441,7 +447,7 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _repo.GetByIdAsync("source")).Returns(Page("source"));
 
-        var ex = await ThrowAsync(() => _sut.ReplaceAsync("user", "source", new ReplacePageRequest { TargetId = "source" }));
+        var ex = await ThrowAsync(() => _sut.ReplaceAsync("user", "source", new ReplacePageRequest { ExpectedRevision = 1, TargetExpectedRevision = 1, TargetId = "source" }));
 
         ex.Code.Should().Be("invalid_target");
     }
@@ -451,7 +457,7 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _repo.GetByIdAsync("source")).Returns((Page?)null);
 
-        (await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { TargetId = "target" })).Should().BeNull();
+        (await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { ExpectedRevision = 1, TargetExpectedRevision = 1, TargetId = "target" })).Should().BeNull();
     }
 
     [Fact]
@@ -460,7 +466,7 @@ public class PagesAppServiceTests
         A.CallTo(() => _repo.GetByIdAsync("source")).Returns(Page("source"));
         A.CallTo(() => _repo.GetByIdAsync("target")).Returns((Page?)null);
 
-        (await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { TargetId = "target" })).Should().BeNull();
+        (await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { ExpectedRevision = 1, TargetExpectedRevision = 1, TargetId = "target" })).Should().BeNull();
     }
 
     [Fact]
@@ -473,7 +479,7 @@ public class PagesAppServiceTests
         A.CallTo(() => _repo.GetByIdAsync("target")).Returns(target);
         A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
 
-        var result = await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { TargetId = "target" });
+        var result = await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { ExpectedRevision = 1, TargetExpectedRevision = 1, TargetId = "target" });
 
         source.Slug.Should().Be("target-slug");
         source.Status.Should().Be("published");
@@ -494,7 +500,7 @@ public class PagesAppServiceTests
         A.CallTo(() => _repo.GetByIdAsync("target")).Returns(target);
         A.CallTo(() => _repo.SlugExistsAsync(A<string>._, A<string?>._)).Returns(false);
 
-        await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { TargetId = "target" });
+        await _sut.ReplaceAsync("user", "source", new ReplacePageRequest { ExpectedRevision = 1, TargetExpectedRevision = 1, TargetId = "target" });
 
         source.Domain.Should().Be("example.com");
         target.Domain.Should().Be("example.com");
@@ -505,7 +511,7 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _repo.GetByIdAsync("missing")).Returns((Page?)null);
 
-        (await _sut.DeleteAsync("user", "missing")).Should().BeFalse();
+        (await _sut.DeleteAsync("user", "missing", 1)).Should().BeFalse();
     }
 
     [Fact]
@@ -513,7 +519,7 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page(status: "published"));
 
-        var ex = await ThrowAsync(() => _sut.DeleteAsync("user", "p1"));
+        var ex = await ThrowAsync(() => _sut.DeleteAsync("user", "p1", 1));
 
         ex.Code.Should().Be("page_published");
         ex.StatusCode.Should().Be(409);
@@ -523,9 +529,9 @@ public class PagesAppServiceTests
     public async Task ShouldDelete_WhenPageIsDraft()
     {
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page());
-        A.CallTo(() => _repo.DeleteAsync("p1")).Returns(true);
+        A.CallTo(() => _repo.DeleteAsync("p1", 1)).Returns(true);
 
-        (await _sut.DeleteAsync("user", "p1")).Should().BeTrue();
+        (await _sut.DeleteAsync("user", "p1", 1)).Should().BeTrue();
     }
 
     [Theory]
@@ -533,7 +539,7 @@ public class PagesAppServiceTests
     [InlineData("en-US, ru-RU;q=0.8", "Slug must match ^[a-z0-9-]{3,64}$")]
     public async Task ShouldLocalizeError_WhenSlugIsInvalid(string acceptLanguage, string expectedMessage)
     {
-        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation);
 
         var ex = await ThrowAsync(() => sut.CreateAsync("user", new CreatePageRequest("INVALID", "Title")));
 
@@ -546,7 +552,7 @@ public class PagesAppServiceTests
     [InlineData("en-US, ru-RU;q=0.8", "Too many blocks (maximum 200)")]
     public async Task ShouldLocalizeError_WhenTreeHasTooManyBlocks(string acceptLanguage, string expectedMessage)
     {
-        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation);
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page());
         var root = new BlockDto("root", "section", new Dictionary<string, object>(),
             Enumerable.Range(0, BlockTreeValidator.MaxBlocks)
@@ -564,7 +570,7 @@ public class PagesAppServiceTests
     [InlineData("en-US, ru-RU;q=0.8", "Invalid tree structure (depth greater than 5 or duplicate IDs)")]
     public async Task ShouldLocalizeError_WhenTreeStructureIsInvalid(string acceptLanguage, string expectedMessage)
     {
-        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>());
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation);
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page());
 
         var ex = await ThrowAsync(() =>

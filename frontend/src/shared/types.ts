@@ -11,16 +11,7 @@ export interface SeoData {
   ogImage?: string | null;
 }
 
-export interface Page {
-  id: string;
-  slug: string;
-  title: string;
-  domain: string | null;
-  status: 'draft' | 'published';
-  isHome: boolean;
-  createdAt: string;
-  updatedAt: string;
-  publishedAt: string | null;
+export interface Page extends PageSummary {
   seo?: SeoData | null;
   root: Block;
 }
@@ -35,6 +26,7 @@ export interface PageSummary {
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
+  revision: number;
 }
 
 export interface VirtualHost {

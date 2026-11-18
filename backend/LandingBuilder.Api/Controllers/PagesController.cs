@@ -39,28 +39,28 @@ public class PagesController : ControllerBase
         => await _pages.UpdateAsync(CurrentUserId(), id, request) is { } page ? Ok(page) : NotFound();
 
     [HttpPost("{id}/publish")]
-    public async Task<ActionResult<PageSummaryDto>> Publish(string id)
-        => await _pages.PublishAsync(CurrentUserId(), id) is { } page ? Ok(page) : NotFound();
+    public async Task<ActionResult<PageSummaryDto>> Publish(string id, [FromQuery] long expectedRevision)
+        => await _pages.PublishAsync(CurrentUserId(), id, expectedRevision) is { } page ? Ok(page) : NotFound();
 
     [HttpPost("{id}/unpublish")]
-    public async Task<ActionResult<PageSummaryDto>> Unpublish(string id)
-        => await _pages.UnpublishAsync(CurrentUserId(), id) is { } page ? Ok(page) : NotFound();
+    public async Task<ActionResult<PageSummaryDto>> Unpublish(string id, [FromQuery] long expectedRevision)
+        => await _pages.UnpublishAsync(CurrentUserId(), id, expectedRevision) is { } page ? Ok(page) : NotFound();
 
     [HttpPut("{id}/home")]
-    public async Task<ActionResult<PageSummaryDto>> SetHome(string id)
-        => await _pages.SetHomeAsync(CurrentUserId(), id) is { } page ? Ok(page) : NotFound();
+    public async Task<ActionResult<PageSummaryDto>> SetHome(string id, [FromQuery] long expectedRevision)
+        => await _pages.SetHomeAsync(CurrentUserId(), id, expectedRevision) is { } page ? Ok(page) : NotFound();
 
     [HttpPost("{id}/duplicate")]
-    public async Task<ActionResult<PageSummaryDto>> Duplicate(string id)
-        => await _pages.DuplicateAsync(CurrentUserId(), id) is { } page ? Ok(page) : NotFound();
+    public async Task<ActionResult<PageSummaryDto>> Duplicate(string id, [FromQuery] long expectedRevision)
+        => await _pages.DuplicateAsync(CurrentUserId(), id, expectedRevision) is { } page ? Ok(page) : NotFound();
 
     [HttpPut("{id}/replace")]
     public async Task<ActionResult<PageSummaryDto>> Replace(string id, [FromBody] ReplacePageRequest request)
         => await _pages.ReplaceAsync(CurrentUserId(), id, request) is { } page ? Ok(page) : NotFound();
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id)
-        => await _pages.DeleteAsync(CurrentUserId(), id) ? NoContent() : NotFound();
+    public async Task<IActionResult> Delete(string id, [FromQuery] long expectedRevision)
+        => await _pages.DeleteAsync(CurrentUserId(), id, expectedRevision) ? NoContent() : NotFound();
 
     private string CurrentUserId() =>
         User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;

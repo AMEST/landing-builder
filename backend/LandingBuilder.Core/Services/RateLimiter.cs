@@ -8,24 +8,28 @@ public class RateLimiter
 
     public async Task<bool> AllowAsync(string key, int maxRequests, TimeSpan window)
     {
-        var bucket = _log.GetOrAdd(key, _ => new Bucket());
-
-        await bucket.Gate.WaitAsync();
-        try
+        while (true)
         {
-            var now = DateTime.UtcNow;
-            while (bucket.Entries.Count > 0 && now - bucket.Entries.Peek() > window)
-                bucket.Entries.Dequeue();
+            var bucket = _log.GetOrAdd(key, _ => new Bucket());
+            await bucket.Gate.WaitAsync();
+            try
+            {
+                // Cleanup can retire the bucket while this request is waiting for its gate.
+                if (!_log.TryGetValue(key, out var current) || !ReferenceEquals(current, bucket)) continue;
+                var now = DateTime.UtcNow;
+                while (bucket.Entries.Count > 0 && now - bucket.Entries.Peek() > window)
+                    bucket.Entries.Dequeue();
 
-            if (bucket.Entries.Count >= maxRequests)
-                return false;
+                if (bucket.Entries.Count >= maxRequests)
+                    return false;
 
-            bucket.Entries.Enqueue(now);
-            return true;
-        }
-        finally
-        {
-            bucket.Gate.Release();
+                bucket.Entries.Enqueue(now);
+                return true;
+            }
+            finally
+            {
+                bucket.Gate.Release();
+            }
         }
     }
 
@@ -40,7 +44,7 @@ public class RateLimiter
                 while (bucket.Entries.TryPeek(out var first) && first < cutoff)
                     bucket.Entries.Dequeue();
                 if (bucket.Entries.Count == 0)
-                    _log.TryRemove(key, out _);
+                    _log.TryRemove(new KeyValuePair<string, Bucket>(key, bucket));
             }
             finally
             {

@@ -1,5 +1,6 @@
 using LandingBuilder.Api;
 using LandingBuilder.Api.Seeding;
+using LandingBuilder.Api.Mcp;
 using LandingBuilder.Api.Spa;
 using LandingBuilder.Core.Settings;
 using LandingBuilder.Data;
@@ -46,6 +47,7 @@ builder.Services.AddAuth(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddAppServices();
 builder.Services.AddApiInfrastructure();
+builder.Services.AddLandingMcp();
 
 var app = builder.Build();
 
@@ -56,15 +58,18 @@ var forwardedHeadersOptions = new ForwardedHeadersOptions
 };
 forwardedHeadersOptions.KnownIPNetworks.Clear();
 forwardedHeadersOptions.KnownProxies.Clear();
+app.CaptureMcpPeer();
 app.UseForwardedHeaders(forwardedHeadersOptions);
 
 app.UseExceptionHandler();
+app.UseMcpAccess();
 if (app.Environment.IsDevelopment())
-    app.UseCors("dev");
+    app.UseWhen(context => !context.IsMcpRequest(), rest => rest.UseCors("dev"));
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapLandingMcp();
 app.MapHealthChecks("/health");
 
 // Статика из wwwroot + SPA fallback (кроме /api и /health).
@@ -74,6 +79,7 @@ app.MapHealthChecks("/health");
 app.MapSpaFallbackWithMeta();
 
 await app.SeedAdminUserAsync(args);
+await app.InitializeMcpAsync();
 
 app.Run();
 

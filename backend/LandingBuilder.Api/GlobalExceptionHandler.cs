@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
+using System.Text.Json;
+using LandingBuilder.Api.Mcp;
 using LandingBuilder.Api.Services;
 using LandingBuilder.Core.Services;
 
@@ -23,11 +25,15 @@ public class GlobalExceptionHandler : IExceptionHandler
         if (exception is DomainValidationException dve)
         {
             await ApiErrorResponses.WriteAsync(
-                httpContext, new ApiErrorDto(dve.Code, dve.Message, dve.StatusCode, null), cancellationToken);
+                httpContext, new ApiErrorDto(dve.Code, dve.Message, dve.StatusCode,
+                    dve.Details is null ? null : JsonSerializer.Serialize(dve.Details, JsonSerializerOptions.Web)), cancellationToken);
             return true;
         }
 
-        _logger.LogError(exception, "Unhandled exception on {Path}", httpContext.Request.Path);
+        if (httpContext.IsMcpRequest() || httpContext.Request.Path.StartsWithSegments("/api/settings/mcp", StringComparison.OrdinalIgnoreCase))
+            _logger.LogError("Unhandled MCP exception of type {ExceptionType}", exception.GetType().Name);
+        else
+            _logger.LogError(exception, "Unhandled exception on {Path}", httpContext.Request.Path);
 
         // Текст исключения клиенту не отдаём: в нём могут быть детали инфраструктуры
         // (строка подключения Mongo и т.п.). Всё есть в логах по correlation-событию.

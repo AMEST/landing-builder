@@ -14,13 +14,19 @@ export interface BlockEditorProps {
   onChange: (props: Record<string, unknown>) => void;
 }
 
-export interface BlockDefinition {
+export interface BlockContract {
   type: string;
   label: string;
   icon: string;
+  description: string;
+  responsive: string;
+  references?: Record<string, 'form' | 'media'>;
   isContainer: boolean;
   defaultProps: Record<string, unknown>;
   schema: z.ZodTypeAny;
+}
+
+export interface BlockDefinition extends BlockContract {
   render: ComponentType<BlockRenderProps>;
   editor?: ComponentType<BlockEditorProps>;
 }

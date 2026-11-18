@@ -14,17 +14,17 @@ public static class BlockTreeValidator
     public const string TooManyBlocks = "too_many_blocks";
     public const string InvalidStructure = "invalid_structure";
 
-    public static (bool Valid, string? Code) Validate(BlockNode root)
+    public static (bool Valid, string? Code) Validate(BlockNode? root)
     {
         var count = 0;
         var structureOk = true;
         var idSeen = new HashSet<string>();
 
-        void Walk(BlockNode node, int depth)
+        void Walk(BlockNode? node, int depth)
         {
             count++;
             if (count > MaxBlocks) return;
-            if (string.IsNullOrEmpty(node.Id) || node.Type is null) { structureOk = false; return; }
+            if (node is null || string.IsNullOrWhiteSpace(node.Id) || string.IsNullOrWhiteSpace(node.Type) || node.Props is null) { structureOk = false; return; }
             if (!idSeen.Add(node.Id)) { structureOk = false; return; }
             if (depth > MaxDepth) { structureOk = false; return; }
             if (node.Children is not null)

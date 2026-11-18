@@ -20,6 +20,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=backend-build /dist/app/ .
 COPY --from=frontend-build /app/dist ./wwwroot
+COPY --from=frontend-build /app/artifacts/mcp ./mcp
 ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production
 EXPOSE 8080
