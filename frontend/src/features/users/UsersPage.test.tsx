@@ -69,9 +69,11 @@ describe('user management', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Next/ }));
     const user = await screen.findByText('last_person');
     fireEvent.click(within(user.closest('tr')!).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(removed).toBe(true));
-    await screen.findByText('Original administrator');
-    expect(screen.queryByText('last_person')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Next/ })).toBeNull();
+    await waitFor(() => {
+      expect(removed).toBe(true);
+      expect(screen.getByText('Original administrator')).toBeDefined();
+      expect(screen.queryByText('last_person')).toBeNull();
+      expect(screen.queryByRole('button', { name: /Next/ })).toBeNull();
+    });
   });
 });
