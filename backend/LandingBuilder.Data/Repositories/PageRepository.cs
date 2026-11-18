@@ -68,31 +68,7 @@ public class PageRepository : IPageRepository
     public async Task<Page?> GetHomeAsync(string? domain) =>
         await _pages.Find(p => p.IsHome && p.Domain == Zone(domain)).FirstOrDefaultAsync();
 
-    public async Task<Page?> SetHomeAsync(Page page)
-    {
-        var former = await GetHomeAsync(page.Domain);
-        if (former?.Id == page.Id) return await WriteHomeAsync(page, true);
-        Page? demoted = null;
-        if (former is not null)
-        {
-            demoted = await WriteHomeAsync(former, false);
-            if (demoted is null) return null;
-        }
-
-        Page? promoted = null;
-        try
-        {
-            promoted = await WriteHomeAsync(page, true);
-            return promoted;
-        }
-        finally
-        {
-            if (promoted is null && demoted is not null && await GetHomeAsync(page.Domain) is null)
-                await WriteHomeAsync(demoted, true);
-        }
-    }
-
-    private async Task<Page?> WriteHomeAsync(Page page, bool isHome)
+    public async Task<Page?> SetHomeAsync(Page page, bool isHome)
     {
         try
         {
@@ -145,11 +121,28 @@ public class PageRepository : IPageRepository
     public async Task<Page?> UpdateAsync(Page page)
     {
         var expected = page.Revision;
-        page.Revision = await ReserveRevisionsAsync(1);
-        page.UpdatedAt = DateTime.UtcNow;
-        page.Domain = Zone(page.Domain);
-        var result = await _pages.ReplaceOneAsync(RevisionFilter(page.Id, expected), page);
-        return result.MatchedCount == 1 ? page : null;
+        var replacement = new Page
+        {
+            Id = page.Id,
+            Revision = await ReserveRevisionsAsync(1),
+            Slug = page.Slug,
+            Domain = Zone(page.Domain),
+            Title = page.Title,
+            Status = page.Status,
+            IsHome = page.IsHome,
+            CreatedAt = page.CreatedAt,
+            UpdatedAt = DateTime.UtcNow,
+            PublishedAt = page.PublishedAt,
+            Seo = page.Seo,
+            Root = page.Root
+        };
+        var result = await _pages.ReplaceOneAsync(RevisionFilter(page.Id, expected), replacement);
+        if (result.MatchedCount != 1) return null;
+
+        page.Revision = replacement.Revision;
+        page.UpdatedAt = replacement.UpdatedAt;
+        page.Domain = replacement.Domain;
+        return page;
     }
 
     public async Task<bool> DeleteAsync(string id, long expectedRevision)

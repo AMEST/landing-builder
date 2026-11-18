@@ -3,6 +3,7 @@ using LandingBuilder.Core.Interfaces;
 using LandingBuilder.Core.Models;
 using LandingBuilder.Core.Services;
 using LandingBuilder.Shared.DTOs;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LandingBuilder.Tests.Api.Services;
 
@@ -18,7 +19,9 @@ public class PagesAppServiceTests
     {
         A.CallTo(() => _validation.ValidateAsync(A<string>._, A<Page>._, false)).Returns(new List<PageValidationIssueDto>());
         A.CallTo(() => _repo.UpdateAsync(A<Page>._)).ReturnsLazily((Page page) => Task.FromResult<Page?>(page));
-        _sut = new PagesAppService(_repo, _hosts, TestLanguage.EnglishPreferred(), A.Fake<IUserAccessAppService>(), _validation);
+        A.CallTo(() => _repo.GetHomeAsync(A<string?>._)).Returns((Page?)null);
+        A.CallTo(() => _repo.SetHomeAsync(A<Page>._, A<bool>._)).Returns((Page?)null);
+        _sut = new PagesAppService(_repo, _hosts, TestLanguage.EnglishPreferred(), A.Fake<IUserAccessAppService>(), _validation, NullLogger<PagesAppService>.Instance);
     }
 
     private static Page Page(string id = "p1", string slug = "slug", string? domain = null, string status = "draft", bool isHome = false) => new()
@@ -276,12 +279,54 @@ public class PagesAppServiceTests
     {
         var home = Page("p1", "slug", "example.com", "published", true);
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page(domain: "example.com"));
-        A.CallTo(() => _repo.SetHomeAsync(A<Page>.That.Matches(page => page.Id == "p1" && page.Domain == "example.com"))).Returns(home);
+        A.CallTo(() => _repo.SetHomeAsync(A<Page>.That.Matches(page => page.Id == "p1" && page.Domain == "example.com"), true)).Returns(home);
 
         var result = await _sut.SetHomeAsync("user", "p1", 1);
 
         result!.IsHome.Should().BeTrue();
-        A.CallTo(() => _repo.SetHomeAsync(A<Page>.That.Matches(page => page.Id == "p1" && page.Domain == "example.com"))).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _repo.SetHomeAsync(A<Page>.That.Matches(page => page.Id == "p1" && page.Domain == "example.com"), true)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task ShouldThrow_VersionConflictAfterRestoringHome_WhenBothPageRevisionsChanged()
+    {
+        var candidate = Page("candidate");
+        var former = Page("former", isHome: true);
+        var demoted = Page("former");
+        demoted.Revision = 2;
+        var edited = Page("former");
+        edited.CreatedAt = demoted.CreatedAt;
+        edited.Revision = 3;
+        A.CallTo(() => _repo.GetByIdAsync(candidate.Id)).Returns(candidate);
+        A.CallTo(() => _repo.GetHomeAsync(null)).ReturnsNextFromSequence(former, null);
+        A.CallTo(() => _repo.SetHomeAsync(former, false)).Returns(demoted);
+        A.CallTo(() => _repo.GetByIdAsync(former.Id)).Returns(edited);
+        A.CallTo(() => _repo.SetHomeAsync(edited, true)).Returns(edited);
+
+        var error = await ThrowAsync(() => _sut.SetHomeAsync("user", candidate.Id, candidate.Revision));
+
+        error.Code.Should().Be("version_conflict");
+        A.CallTo(() => _repo.SetHomeAsync(demoted, true)).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _repo.SetHomeAsync(edited, true)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task ShouldThrow_IncompleteHomeChange_WhenPreviousHomeMoved()
+    {
+        var candidate = Page("candidate");
+        var former = Page("former", isHome: true);
+        var demoted = Page("former");
+        var moved = Page("former", domain: "example.com");
+        moved.CreatedAt = demoted.CreatedAt;
+        A.CallTo(() => _repo.GetByIdAsync(candidate.Id)).Returns(candidate);
+        A.CallTo(() => _repo.GetHomeAsync(null)).ReturnsNextFromSequence(former, null, null);
+        A.CallTo(() => _repo.SetHomeAsync(former, false)).Returns(demoted);
+        A.CallTo(() => _repo.GetByIdAsync(former.Id)).Returns(moved);
+
+        var error = await ThrowAsync(() => _sut.SetHomeAsync("user", candidate.Id, candidate.Revision));
+
+        error.Code.Should().Be("page_home_incomplete");
+        A.CallTo(() => _repo.SetHomeAsync(moved, true)).MustNotHaveHappened();
     }
 
     [Fact]
@@ -506,6 +551,36 @@ public class PagesAppServiceTests
         target.Domain.Should().Be("example.com");
     }
 
+    [Theory]
+    [InlineData(false, "version_conflict")]
+    [InlineData(true, "page_replace_incomplete")]
+    public async Task ShouldThrow_WithRecoveryOutcome_WhenArchivedTargetWasEdited(bool renamed, string expectedCode)
+    {
+        var source = Page("source", "source-slug");
+        var target = Page("target", "target-slug", status: "published", isHome: true);
+        var edited = Page("target", renamed ? "renamed" : "target-slug-old-2");
+        edited.CreatedAt = target.CreatedAt;
+        edited.Title = "Title (архив)";
+        edited.Root.Id = "edited-root";
+        edited.Revision = 3;
+        A.CallTo(() => _repo.GetByIdAsync(source.Id)).Returns(source);
+        A.CallTo(() => _repo.GetByIdAsync(target.Id)).ReturnsNextFromSequence(target, edited);
+        A.CallTo(() => _repo.UpdateAsync(target)).Invokes(() => target.Revision = 2).Returns(target);
+        A.CallTo(() => _repo.UpdateAsync(source)).Returns((Page?)null);
+        A.CallTo(() => _repo.UpdateAsync(A<Page>.That.Matches(page => page.Id == target.Id &&
+            page.Slug == "target-slug" && page.Revision == 2))).Returns((Page?)null);
+
+        var error = await ThrowAsync(() => _sut.ReplaceAsync("user", source.Id,
+            new ReplacePageRequest { TargetId = target.Id, ExpectedRevision = 1, TargetExpectedRevision = 1 }));
+
+        error.Code.Should().Be(expectedCode);
+        A.CallTo(() => _repo.UpdateAsync(A<Page>.That.Matches(page => page.Id == target.Id && page.Revision == 2
+            && page.Slug == "target-slug"))).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _repo.UpdateAsync(A<Page>.That.Matches(page => page.Id == target.Id && page.Revision == 3
+            && page.Slug == "target-slug" && page.Root.Id == "edited-root" && page.Status == "published" && page.IsHome)))
+            .MustHaveHappened(renamed ? 0 : 1, Times.Exactly);
+    }
+
     [Fact]
     public async Task ShouldReturnFalse_WhenDeletingMissingPage()
     {
@@ -539,7 +614,7 @@ public class PagesAppServiceTests
     [InlineData("en-US, ru-RU;q=0.8", "Slug must match ^[a-z0-9-]{3,64}$")]
     public async Task ShouldLocalizeError_WhenSlugIsInvalid(string acceptLanguage, string expectedMessage)
     {
-        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation);
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation, NullLogger<PagesAppService>.Instance);
 
         var ex = await ThrowAsync(() => sut.CreateAsync("user", new CreatePageRequest("INVALID", "Title")));
 
@@ -552,7 +627,7 @@ public class PagesAppServiceTests
     [InlineData("en-US, ru-RU;q=0.8", "Too many blocks (maximum 200)")]
     public async Task ShouldLocalizeError_WhenTreeHasTooManyBlocks(string acceptLanguage, string expectedMessage)
     {
-        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation);
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation, NullLogger<PagesAppService>.Instance);
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page());
         var root = new BlockDto("root", "section", new Dictionary<string, object>(),
             Enumerable.Range(0, BlockTreeValidator.MaxBlocks)
@@ -570,7 +645,7 @@ public class PagesAppServiceTests
     [InlineData("en-US, ru-RU;q=0.8", "Invalid tree structure (depth greater than 5 or duplicate IDs)")]
     public async Task ShouldLocalizeError_WhenTreeStructureIsInvalid(string acceptLanguage, string expectedMessage)
     {
-        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation);
+        var sut = new PagesAppService(_repo, _hosts, TestLanguage.For(acceptLanguage), A.Fake<IUserAccessAppService>(), _validation, NullLogger<PagesAppService>.Instance);
         A.CallTo(() => _repo.GetByIdAsync("p1")).Returns(Page());
 
         var ex = await ThrowAsync(() =>

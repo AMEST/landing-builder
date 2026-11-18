@@ -20,6 +20,7 @@ public class UserAccessAppServiceTests
             .ThrowsAsync(new DomainValidationException("forbidden", "Forbidden", 403));
         using var http = new HttpClient();
         using var provider = new ServiceCollection()
+            .AddLogging()
             .AddSingleton(access)
             .AddSingleton(A.Fake<IPageRepository>())
             .AddSingleton(A.Fake<IPageValidationAppService>())

@@ -68,11 +68,14 @@ public sealed class BlockCatalog(IConfiguration configuration, IWebHostEnvironme
             return File.Exists(path) ? path : null;
         }
 
+        var repositoryRoot = Path.Combine(root, "..", "..");
         return new[]
         {
             Path.Combine(AppContext.BaseDirectory, "mcp", "block-catalog.json"),
             Path.Combine(root, "frontend", "artifacts", "mcp", "block-catalog.json"),
-            Path.Combine(root, "..", "..", "frontend", "artifacts", "mcp", "block-catalog.json")
+            Path.Combine(repositoryRoot, "frontend", "artifacts", "mcp", "block-catalog.json"),
+            Path.Combine(root, "frontend", "mcp", "block-catalog.json"),
+            Path.Combine(repositoryRoot, "frontend", "mcp", "block-catalog.json")
         }.FirstOrDefault(File.Exists);
     }
 

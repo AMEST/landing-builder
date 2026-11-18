@@ -48,8 +48,10 @@ public sealed class McpToolExecutor(IHttpContextAccessor context, IUserAccessApp
             outcome = "cancelled";
             throw;
         }
-        catch (Exception)
+        catch (Exception error)
         {
+            logger.LogError("MCP tool {Tool} failed with {ExceptionType} in request {TraceId}. {StackTrace}",
+                tool, error.GetType().Name, context.HttpContext?.TraceIdentifier, new StackTrace(error, false).ToString());
             return Fail("internal_error", "The operation could not be completed.");
         }
         finally

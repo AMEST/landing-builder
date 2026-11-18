@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using LandingBuilder.Api.Authorization;
 using LandingBuilder.Core.Interfaces;
 using LandingBuilder.Api.Mappers;
@@ -15,14 +16,16 @@ public class PagesAppService : IPagesAppService
     private readonly IVirtualHostRepository _virtualHosts;
     private readonly IPreferredLanguageService _language;
     private readonly IPageValidationAppService _validation;
+    private readonly ILogger<PagesAppService> _logger;
 
-    public PagesAppService(IPageRepository pages, IVirtualHostRepository virtualHosts, IPreferredLanguageService language, IUserAccessAppService access, IPageValidationAppService validation)
+    public PagesAppService(IPageRepository pages, IVirtualHostRepository virtualHosts, IPreferredLanguageService language, IUserAccessAppService access, IPageValidationAppService validation, ILogger<PagesAppService> logger)
     {
         _access = access;
         _pages = pages;
         _virtualHosts = virtualHosts;
         _language = language;
         _validation = validation;
+        _logger = logger;
     }
 
     public async Task<List<PageDomainOptionDto>> DomainOptionsAsync(string userId)
@@ -170,7 +173,46 @@ public class PagesAppService : IPagesAppService
         if (page is null) return null;
 
         EnsureRevision(page, expectedRevision);
-        return (await _pages.SetHomeAsync(page) ?? throw Conflict()).ToSummary();
+        var former = await _pages.GetHomeAsync(page.Domain);
+        if (former is null || former.Id == page.Id)
+            return (await _pages.SetHomeAsync(page, true) ?? throw Conflict()).ToSummary();
+
+        var demoted = await _pages.SetHomeAsync(former, false) ?? throw Conflict();
+        Page promoted;
+        try
+        {
+            promoted = await _pages.SetHomeAsync(page, true) ?? throw Conflict();
+        }
+        catch (Exception error)
+        {
+            await RestoreHomeAsync(demoted, error);
+            throw;
+        }
+        return promoted.ToSummary();
+    }
+
+    private async Task RestoreHomeAsync(Page demoted, Exception error)
+    {
+        Exception? restoreError = null;
+        try
+        {
+            if (await _pages.GetHomeAsync(demoted.Domain) is not null) return;
+            if (await _pages.SetHomeAsync(demoted, true) is not null) return;
+
+            // Retry against the latest revision, preserving concurrent edits to the page.
+            var current = await _pages.GetByIdAsync(demoted.Id);
+            if (current is not null && current.Domain == demoted.Domain && current.CreatedAt == demoted.CreatedAt &&
+                await _pages.SetHomeAsync(current, true) is not null) return;
+            if (await _pages.GetHomeAsync(demoted.Domain) is not null) return;
+        }
+        catch (Exception failure)
+        {
+            restoreError = failure;
+        }
+
+        throw RecoveryFailed("page_home_incomplete", demoted.Id,
+            _language.Text("Не удалось восстановить прежнюю главную страницу. Проверьте, какая страница назначена главной.",
+                "The previous home page could not be restored. Check which page is assigned as home."), error, restoreError);
     }
 
     public async Task<PageSummaryDto?> DuplicateAsync(string userId, string id, long expectedRevision)
@@ -198,7 +240,7 @@ public class PagesAppService : IPagesAppService
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var source = await _pages.GetByIdAsync(id);
         if (source is null) return null;
-        if (string.IsNullOrWhiteSpace(request.TargetId) || request.TargetId == id)
+        if (string.IsNullOrWhiteSpace(request.TargetId) || string.Equals(request.TargetId, source.Id, StringComparison.OrdinalIgnoreCase))
             throw new DomainValidationException("invalid_target", _language.Text("Выберите другую страницу для замены", "Select a different page to replace"));
 
         var target = await _pages.GetByIdAsync(request.TargetId);
@@ -228,15 +270,60 @@ public class PagesAppService : IPagesAppService
         source.IsHome = oldIsHome;
         await EnsureValidAsync(userId, source);
         var archived = await SaveAsync(target);
+        Page replacement;
         try
         {
-            return (await SaveAsync(source)).ToSummary();
+            replacement = await SaveAsync(source);
         }
-        catch
+        catch (Exception error)
         {
-            await _pages.UpdateAsync((originalTarget with { Revision = archived.Revision }).ToEntity());
+            await RestoreArchivedPageAsync(archived, originalTarget, error);
             throw;
         }
+        return replacement.ToSummary();
+    }
+
+    private async Task RestoreArchivedPageAsync(Page archived, PageDto original, Exception error)
+    {
+        Exception? restoreError = null;
+        try
+        {
+            var restored = (original with { Revision = archived.Revision }).ToEntity();
+            if (await _pages.UpdateAsync(restored) is not null) return;
+
+            // Retry only if the fields written by archiving still match. Keep other edits.
+            var current = await _pages.GetByIdAsync(archived.Id);
+            if (current is not null && current.CreatedAt == archived.CreatedAt && current.Domain == archived.Domain &&
+                current.Slug == archived.Slug && current.Title == archived.Title && current.Status == archived.Status &&
+                current.IsHome == archived.IsHome && current.PublishedAt == archived.PublishedAt)
+            {
+                restored = (current.ToDto() with
+                {
+                    Slug = original.Slug,
+                    Title = original.Title,
+                    Status = original.Status,
+                    IsHome = original.IsHome,
+                    PublishedAt = original.PublishedAt
+                }).ToEntity();
+                if (await _pages.UpdateAsync(restored) is not null) return;
+            }
+        }
+        catch (Exception failure)
+        {
+            restoreError = failure;
+        }
+
+        throw RecoveryFailed("page_replace_incomplete", archived.Id,
+            _language.Text("Не удалось восстановить целевую страницу после сбоя замены. Проверьте её адрес и статус публикации.",
+                "The target page could not be restored after the failed replacement. Check its URL and publication status."), error, restoreError);
+    }
+
+    private DomainValidationException RecoveryFailed(string code, string pageId, string message, Exception error, Exception? restoreError)
+    {
+        _logger.LogError("Page recovery failed with {Code} for {PageId}. Operation error {OperationErrorType} {OperationStackTrace}. Recovery error {RecoveryErrorType} {RecoveryStackTrace}",
+            code, pageId, error.GetType().Name, new StackTrace(error, false).ToString(),
+            restoreError?.GetType().Name, restoreError is null ? null : new StackTrace(restoreError, false).ToString());
+        return new DomainValidationException(code, message, 500);
     }
 
     public async Task<bool> DeleteAsync(string userId, string id, long expectedRevision)

@@ -1,0 +1,1455 @@
+{
+  "schemaVersion": 1,
+  "blocks": [
+    {
+      "type": "button",
+      "label": "Кнопка",
+      "description": "Renders a styled link as a button.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "The button follows the normal document flow.",
+      "references": {},
+      "defaultProps": {
+        "label": "Нажмите",
+        "href": "#",
+        "variant": "primary",
+        "size": "md",
+        "customColors": false,
+        "bgColor": "",
+        "textColor": "",
+        "borderColor": "",
+        "hoverBgColor": ""
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "href": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "outline"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "customColors": {
+            "type": "boolean"
+          },
+          "bgColor": {
+            "type": "string"
+          },
+          "textColor": {
+            "type": "string"
+          },
+          "borderColor": {
+            "type": "string"
+          },
+          "hoverBgColor": {
+            "type": "string"
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "label",
+          "href",
+          "variant",
+          "size",
+          "customColors",
+          "bgColor",
+          "textColor",
+          "borderColor",
+          "hoverBgColor"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "button",
+          "props": {
+            "label": "Get in touch",
+            "href": "#contact",
+            "variant": "primary",
+            "size": "md",
+            "customColors": false,
+            "bgColor": "",
+            "textColor": "",
+            "borderColor": "",
+            "hoverBgColor": ""
+          }
+        }
+      ]
+    },
+    {
+      "type": "columns",
+      "label": "Колонки",
+      "description": "Places children in a responsive grid.",
+      "isContainer": true,
+      "children": "any_registered_block",
+      "responsive": "Children stack in one column below the md breakpoint.",
+      "references": {},
+      "defaultProps": {
+        "gap": 24,
+        "ratio": "equal",
+        "columns": 2
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "gap": {
+            "type": "number",
+            "description": "Grid gap in pixels."
+          },
+          "ratio": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "50/50",
+              "30/70",
+              "70/30"
+            ]
+          },
+          "columns": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 6,
+            "description": "Number of columns when ratio is equal."
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "gap",
+          "ratio",
+          "columns"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "columns",
+          "props": {
+            "gap": 32,
+            "ratio": "equal",
+            "columns": 3
+          }
+        }
+      ]
+    },
+    {
+      "type": "divider",
+      "label": "Разделитель",
+      "description": "Separates adjacent content with a horizontal rule.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "The rule fills its container width.",
+      "references": {},
+      "defaultProps": {
+        "style": "solid",
+        "color": "#e5e7eb"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted"
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "style",
+          "color"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "divider",
+          "props": {
+            "style": "dashed",
+            "color": "#e5e7eb"
+          }
+        }
+      ]
+    },
+    {
+      "type": "feedback",
+      "label": "Обратная связь",
+      "description": "Displays a form for collecting submissions.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "The two-column layout stacks on narrow screens.",
+      "references": {
+        "formId": "form"
+      },
+      "defaultProps": {
+        "formId": null,
+        "title": "Оставьте заявку",
+        "layout": "stack"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "formId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "stack",
+              "two-columns"
+            ]
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "formId",
+          "title",
+          "layout"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "feedback",
+          "props": {
+            "formId": "000000000000000000000001",
+            "title": "Send a request",
+            "layout": "stack"
+          }
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "label": "Заголовок",
+      "description": "Renders a semantic heading from level 1 to 3.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "Text wraps within the available width.",
+      "references": {},
+      "defaultProps": {
+        "text": "Заголовок",
+        "level": 2,
+        "align": "left",
+        "color": "#000000"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "level": {
+            "anyOf": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              },
+              {
+                "const": 3
+              }
+            ]
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "text",
+          "level",
+          "align",
+          "color"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "heading",
+          "props": {
+            "text": "Book a consultation",
+            "level": 1,
+            "align": "left",
+            "color": "#000000"
+          }
+        }
+      ]
+    },
+    {
+      "type": "html",
+      "label": "HTML-блок",
+      "description": "Renders custom HTML according to the site security policy.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "Layout depends on the supplied HTML.",
+      "references": {},
+      "defaultProps": {
+        "raw": ""
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "raw": {
+            "type": "string"
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "raw"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "html",
+          "props": {
+            "raw": "<p>Additional information</p>"
+          }
+        }
+      ]
+    },
+    {
+      "type": "iframe",
+      "label": "Iframe",
+      "description": "Embeds a URL in a frame.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "The frame fills its container width.",
+      "references": {},
+      "defaultProps": {
+        "src": "",
+        "height": 400,
+        "allowFullscreen": true
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string"
+          },
+          "height": {
+            "type": "number",
+            "description": "Frame height in pixels."
+          },
+          "allowFullscreen": {
+            "type": "boolean"
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "src",
+          "height",
+          "allowFullscreen"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "iframe",
+          "props": {
+            "src": "https://example.com/embed",
+            "height": 360,
+            "allowFullscreen": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "image",
+      "label": "Картинка",
+      "description": "Displays a media image or an external image URL.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "The image scales down to the available width.",
+      "references": {
+        "src": "media"
+      },
+      "defaultProps": {
+        "src": "",
+        "alt": "",
+        "width": 100,
+        "radius": 0,
+        "align": "left"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Pixel number or CSS width string."
+          },
+          "radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Corner radius in pixels."
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "src",
+          "alt",
+          "align"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "image",
+          "props": {
+            "src": "/api/media/000000000000000000000001",
+            "alt": "Product photograph",
+            "width": 100,
+            "radius": 0,
+            "align": "left"
+          }
+        }
+      ]
+    },
+    {
+      "type": "link",
+      "label": "Ссылка",
+      "description": "Renders a text link.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "The text wraps within its container.",
+      "references": {},
+      "defaultProps": {
+        "label": "Подробнее",
+        "href": "#",
+        "target": "_self",
+        "color": "#2563eb",
+        "underline": "underline",
+        "align": "left"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "href": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "_self",
+              "_blank"
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "underline": {
+            "type": "string",
+            "enum": [
+              "underline",
+              "none"
+            ]
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "label",
+          "href",
+          "target",
+          "color",
+          "underline",
+          "align"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "link",
+          "props": {
+            "label": "Contact us",
+            "href": "/contact",
+            "target": "_self",
+            "color": "#2563eb",
+            "underline": "underline",
+            "align": "left"
+          }
+        }
+      ]
+    },
+    {
+      "type": "navbar",
+      "label": "Навигация",
+      "description": "Renders navigation and branding with optional sticky positioning.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "The menu collapses into a mobile menu at narrow widths.",
+      "references": {
+        "brandImage": "media"
+      },
+      "defaultProps": {
+        "brandType": "text",
+        "brandText": "Название",
+        "brandImage": "",
+        "brandAlt": "",
+        "brandHref": "/",
+        "brandAlign": "left",
+        "items": [
+          {
+            "id": "nav_home",
+            "label": "Главная",
+            "href": "/",
+            "target": "_self",
+            "align": "left",
+            "children": []
+          },
+          {
+            "id": "nav_services",
+            "label": "Услуги",
+            "href": "#",
+            "target": "_self",
+            "align": "left",
+            "children": [
+              {
+                "id": "nav_services_1",
+                "label": "Услуга 1",
+                "href": "#",
+                "target": "_self"
+              },
+              {
+                "id": "nav_services_2",
+                "label": "Услуга 2",
+                "href": "#",
+                "target": "_self"
+              }
+            ]
+          },
+          {
+            "id": "nav_contacts",
+            "label": "Контакты",
+            "href": "#",
+            "target": "_self",
+            "align": "right",
+            "children": []
+          }
+        ],
+        "sticky": false,
+        "background": "rgba(255,255,255,1)",
+        "blur": false,
+        "divider": true,
+        "fullWidth": true,
+        "maxWidth": "1200",
+        "padding": "md",
+        "horizontalPadding": "lg",
+        "textColor": "#111827",
+        "linkColor": "#374151",
+        "hoverColor": "#2563eb"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "brandType": {
+            "type": "string",
+            "enum": [
+              "none",
+              "text",
+              "image"
+            ]
+          },
+          "brandText": {
+            "type": "string"
+          },
+          "brandImage": {
+            "type": "string"
+          },
+          "brandAlt": {
+            "type": "string"
+          },
+          "brandHref": {
+            "type": "string"
+          },
+          "brandAlign": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string",
+                  "enum": [
+                    "_self",
+                    "_blank"
+                  ]
+                },
+                "align": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "center",
+                    "right"
+                  ]
+                },
+                "children": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "_self",
+                          "_blank"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "href",
+                      "target"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "href",
+                "target",
+                "align",
+                "children"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sticky": {
+            "type": "boolean"
+          },
+          "background": {
+            "type": "string"
+          },
+          "blur": {
+            "type": "boolean"
+          },
+          "divider": {
+            "type": "boolean"
+          },
+          "fullWidth": {
+            "type": "boolean"
+          },
+          "maxWidth": {
+            "type": "string",
+            "description": "Maximum navigation width in pixels."
+          },
+          "padding": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "horizontalPadding": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "textColor": {
+            "type": "string"
+          },
+          "linkColor": {
+            "type": "string"
+          },
+          "hoverColor": {
+            "type": "string"
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "brandType",
+          "brandText",
+          "brandImage",
+          "brandAlt",
+          "brandHref",
+          "brandAlign",
+          "items",
+          "sticky",
+          "background",
+          "blur",
+          "divider",
+          "fullWidth",
+          "maxWidth",
+          "padding",
+          "horizontalPadding",
+          "textColor",
+          "linkColor",
+          "hoverColor"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "navbar",
+          "props": {
+            "brandType": "text",
+            "brandText": "Example",
+            "brandImage": "",
+            "brandAlt": "",
+            "brandHref": "/",
+            "brandAlign": "left",
+            "items": [
+              {
+                "id": "nav_home",
+                "label": "Главная",
+                "href": "/",
+                "target": "_self",
+                "align": "left",
+                "children": []
+              },
+              {
+                "id": "nav_services",
+                "label": "Услуги",
+                "href": "#",
+                "target": "_self",
+                "align": "left",
+                "children": [
+                  {
+                    "id": "nav_services_1",
+                    "label": "Услуга 1",
+                    "href": "#",
+                    "target": "_self"
+                  },
+                  {
+                    "id": "nav_services_2",
+                    "label": "Услуга 2",
+                    "href": "#",
+                    "target": "_self"
+                  }
+                ]
+              },
+              {
+                "id": "nav_contacts",
+                "label": "Контакты",
+                "href": "#",
+                "target": "_self",
+                "align": "right",
+                "children": []
+              }
+            ],
+            "sticky": true,
+            "background": "rgba(255,255,255,1)",
+            "blur": false,
+            "divider": true,
+            "fullWidth": true,
+            "maxWidth": "1200",
+            "padding": "md",
+            "horizontalPadding": "lg",
+            "textColor": "#111827",
+            "linkColor": "#374151",
+            "hoverColor": "#2563eb"
+          }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "label": "Секция",
+      "description": "Groups content in a section with a background, spacing and width controls.",
+      "isContainer": true,
+      "children": "any_registered_block",
+      "responsive": "Content stays within the viewport at the default width.",
+      "references": {
+        "backgroundImage": "media"
+      },
+      "defaultProps": {
+        "padding": "md",
+        "horizontalPadding": "sm",
+        "contentAlign": "stretch",
+        "background": "#ffffff",
+        "backgroundImage": "",
+        "backgroundSize": "cover",
+        "width": "100",
+        "widthUnit": "%",
+        "height": "",
+        "heightUnit": "px",
+        "maxWidth": "1200"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "padding": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "horizontalPadding": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "contentAlign": {
+            "type": "string",
+            "enum": [
+              "stretch",
+              "center"
+            ]
+          },
+          "background": {
+            "type": "string"
+          },
+          "backgroundImage": {
+            "type": "string"
+          },
+          "backgroundSize": {
+            "type": "string",
+            "enum": [
+              "cover",
+              "contain"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "description": "Width in widthUnit."
+          },
+          "widthUnit": {
+            "type": "string",
+            "enum": [
+              "px",
+              "%",
+              "vw"
+            ]
+          },
+          "height": {
+            "type": "string",
+            "description": "Minimum height in heightUnit, or empty."
+          },
+          "heightUnit": {
+            "type": "string",
+            "enum": [
+              "px",
+              "%",
+              "vh"
+            ]
+          },
+          "maxWidth": {
+            "type": "string",
+            "description": "Maximum inner width in pixels."
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "padding",
+          "horizontalPadding",
+          "contentAlign",
+          "background",
+          "backgroundImage",
+          "backgroundSize",
+          "width",
+          "widthUnit",
+          "height",
+          "heightUnit",
+          "maxWidth"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "section",
+          "props": {
+            "padding": "lg",
+            "horizontalPadding": "sm",
+            "contentAlign": "stretch",
+            "background": "#f8fafc",
+            "backgroundImage": "",
+            "backgroundSize": "cover",
+            "width": "100",
+            "widthUnit": "%",
+            "height": "",
+            "heightUnit": "px",
+            "maxWidth": "1200"
+          }
+        }
+      ]
+    },
+    {
+      "type": "slider",
+      "label": "Слайдер",
+      "description": "Displays an image carousel.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "The carousel fills its container width.",
+      "references": {
+        "images/*": "media"
+      },
+      "defaultProps": {
+        "images": [],
+        "autoplay": true,
+        "interval": 5000
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "autoplay": {
+            "type": "boolean"
+          },
+          "interval": {
+            "type": "number",
+            "description": "Autoplay interval in milliseconds."
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "images",
+          "autoplay",
+          "interval"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "slider",
+          "props": {
+            "images": [
+              "/api/media/000000000000000000000001",
+              "/api/media/000000000000000000000002"
+            ],
+            "autoplay": true,
+            "interval": 5000
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "Таблица",
+      "description": "Displays tabular data, optionally with a header row.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "Wide tables scroll horizontally.",
+      "references": {},
+      "defaultProps": {
+        "rows": [
+          [
+            ""
+          ]
+        ],
+        "header": true,
+        "border": true
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "header": {
+            "type": "boolean"
+          },
+          "border": {
+            "type": "boolean"
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "rows",
+          "header",
+          "border"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "table",
+          "props": {
+            "rows": [
+              [
+                "Plan",
+                "Includes"
+              ],
+              [
+                "Basic",
+                "Consultation"
+              ]
+            ],
+            "header": true,
+            "border": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "label": "Текст",
+      "description": "Renders formatted rich text.",
+      "isContainer": false,
+      "children": "none",
+      "responsive": "Text wraps within the available width.",
+      "references": {},
+      "defaultProps": {
+        "html": "<p>Текст</p>",
+        "align": "left",
+        "color": "#000000",
+        "bodySize": 16,
+        "h2Size": 24,
+        "h3Size": 20
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "html": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "bodySize": {
+            "type": "number",
+            "description": "Body font size in pixels."
+          },
+          "h2Size": {
+            "type": "number",
+            "description": "Heading font size in pixels."
+          },
+          "h3Size": {
+            "type": "number",
+            "description": "Heading font size in pixels."
+          },
+          "customClass": {
+            "type": "string",
+            "description": "Space-separated CSS class names on the block wrapper."
+          },
+          "customStyle": {
+            "type": "string",
+            "description": "Inline CSS declarations on the block wrapper."
+          }
+        },
+        "required": [
+          "html",
+          "align",
+          "color",
+          "bodySize",
+          "h2Size",
+          "h3Size"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "type": "text",
+          "props": {
+            "html": "<p>Tell us about your project.</p>",
+            "align": "left",
+            "color": "#000000",
+            "bodySize": 16,
+            "h2Size": 24,
+            "h3Size": 20
+          }
+        }
+      ]
+    }
+  ],
+  "recipes": [
+    {
+      "name": "hero",
+      "description": "Introduce the offer and link to the contact form.",
+      "blocks": [
+        {
+          "type": "section",
+          "props": {
+            "padding": "lg",
+            "horizontalPadding": "sm",
+            "contentAlign": "stretch",
+            "background": "#ffffff",
+            "backgroundImage": "",
+            "backgroundSize": "cover",
+            "width": "100",
+            "widthUnit": "%",
+            "height": "",
+            "heightUnit": "px",
+            "maxWidth": "1200"
+          },
+          "children": [
+            {
+              "type": "heading",
+              "props": {
+                "text": "Book a consultation",
+                "level": 1,
+                "align": "left",
+                "color": "#000000"
+              }
+            },
+            {
+              "type": "text",
+              "props": {
+                "html": "<p>Tell us about your project.</p>",
+                "align": "left",
+                "color": "#000000",
+                "bodySize": 16,
+                "h2Size": 24,
+                "h3Size": 20
+              }
+            },
+            {
+              "type": "button",
+              "props": {
+                "label": "Get in touch",
+                "href": "#contact",
+                "variant": "primary",
+                "size": "md",
+                "customColors": false,
+                "bgColor": "",
+                "textColor": "",
+                "borderColor": "",
+                "hoverBgColor": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "benefits",
+      "description": "Use one text block per benefit. Columns stack on phones.",
+      "blocks": [
+        {
+          "type": "heading",
+          "props": {
+            "text": "Benefits",
+            "level": 2,
+            "align": "left",
+            "color": "#000000"
+          }
+        },
+        {
+          "type": "columns",
+          "props": {
+            "gap": 24,
+            "ratio": "equal",
+            "columns": 3
+          },
+          "children": [
+            {
+              "type": "text",
+              "props": {
+                "html": "<p>Personal consultation</p>",
+                "align": "left",
+                "color": "#000000",
+                "bodySize": 16,
+                "h2Size": 24,
+                "h3Size": 20
+              }
+            },
+            {
+              "type": "text",
+              "props": {
+                "html": "<p>Clear pricing</p>",
+                "align": "left",
+                "color": "#000000",
+                "bodySize": 16,
+                "h2Size": 24,
+                "h3Size": 20
+              }
+            },
+            {
+              "type": "text",
+              "props": {
+                "html": "<p>Ongoing support</p>",
+                "align": "left",
+                "color": "#000000",
+                "bodySize": 16,
+                "h2Size": 24,
+                "h3Size": 20
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "contacts",
+      "description": "Replace the sample email address with your contact details.",
+      "blocks": [
+        {
+          "type": "heading",
+          "props": {
+            "text": "Contact",
+            "level": 2,
+            "align": "left",
+            "color": "#000000"
+          }
+        },
+        {
+          "type": "link",
+          "props": {
+            "label": "Email us",
+            "href": "mailto:hello@example.com",
+            "target": "_self",
+            "color": "#2563eb",
+            "underline": "underline",
+            "align": "left"
+          }
+        }
+      ]
+    },
+    {
+      "name": "feedback",
+      "description": "Create a form and replace the sample formId with its ID.",
+      "blocks": [
+        {
+          "type": "section",
+          "props": {
+            "padding": "md",
+            "horizontalPadding": "sm",
+            "contentAlign": "stretch",
+            "background": "#ffffff",
+            "backgroundImage": "",
+            "backgroundSize": "cover",
+            "width": "100",
+            "widthUnit": "%",
+            "height": "",
+            "heightUnit": "px",
+            "maxWidth": "1200",
+            "customClass": "contact-section"
+          },
+          "children": [
+            {
+              "type": "feedback",
+              "props": {
+                "formId": "000000000000000000000001",
+                "title": "Send a request",
+                "layout": "stack"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "catalogVersion": "ef7a4c8ebbb510d428a76ef4f090893f312b2f54dafe15cc5282f1128154121b"
+}

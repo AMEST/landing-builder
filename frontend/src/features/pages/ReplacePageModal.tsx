@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '../../shared/api';
+import { api } from '../../shared/api';
 import type { PageSummary } from '../../shared/types';
 import { useT } from '../../i18n';
 
@@ -25,7 +25,7 @@ export function ReplacePageModal({
     },
     onError: (err: unknown) => {
       setError(err instanceof Error ? err.message : t('pages.replaceModal.error'));
-      if (err instanceof ApiError && err.code === 'version_conflict') void queryClient.invalidateQueries({ queryKey: ['pages'] });
+      void queryClient.invalidateQueries({ queryKey: ['pages'] });
     },
   });
 
