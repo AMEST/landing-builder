@@ -1,5 +1,6 @@
 using LandingBuilder.Api.Authentication;
 using LandingBuilder.Api.Authorization;
+using LandingBuilder.Api.Mcp;
 using LandingBuilder.Api.Seeding;
 using LandingBuilder.Api.Services;
 using LandingBuilder.Core.Services;
@@ -49,6 +50,7 @@ public static class ServiceCollectionExtensions
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
+                options.ForwardDefaultSelector = context => context.IsMcpRequest() ? McpBearerHandler.SchemeName : null;
                 options.Cookie.Name = "lb_session";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Lax;

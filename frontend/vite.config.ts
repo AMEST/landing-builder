@@ -10,6 +10,7 @@ export default defineConfig({
         target: 'http://localhost:5000',
         changeOrigin: true,
       },
+      '/mcp': { target: 'http://localhost:5000' },
     },
   },
 });

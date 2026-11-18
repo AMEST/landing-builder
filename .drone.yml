@@ -12,6 +12,18 @@ steps:
         - push
         - pull_request
 
+  - name: block-catalog
+    image: node:20-alpine
+    commands:
+      - cd frontend
+      - npm ci
+      - npm run build:mcp-catalog
+      - npm test
+    when:
+      event:
+        - push
+        - pull_request
+
   - name: build-and-push
     image: docker
     privileged: true

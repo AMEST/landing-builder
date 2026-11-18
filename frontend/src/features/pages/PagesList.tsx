@@ -19,27 +19,36 @@ export function PagesList() {
     queryFn: () => api.get<PageSummary[]>('/pages'),
   });
 
+  const revisionUrl = (page: PageSummary, action = '') =>
+    `/pages/${page.id}${action}?expectedRevision=${page.revision}`;
+  const onPageError = () => queryClient.invalidateQueries({ queryKey: ['pages'] });
+
   const setHome = useMutation({
-    mutationFn: (id: string) => api.put<PageSummary>(`/pages/${id}/home`, {}),
+    mutationFn: (page: PageSummary) => api.put<PageSummary>(revisionUrl(page, '/home'), {}),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
+    onError: onPageError,
   });
 
   const duplicate = useMutation({
-    mutationFn: (id: string) => api.post<PageSummary>(`/pages/${id}/duplicate`),
+    mutationFn: (page: PageSummary) => api.post<PageSummary>(revisionUrl(page, '/duplicate')),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
+    onError: onPageError,
   });
 
   const unpublish = useMutation({
-    mutationFn: (id: string) => api.post<PageSummary>(`/pages/${id}/unpublish`),
+    mutationFn: (page: PageSummary) => api.post<PageSummary>(revisionUrl(page, '/unpublish')),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
+    onError: onPageError,
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => api.delete(`/pages/${id}`),
+    mutationFn: (page: PageSummary) => api.delete(revisionUrl(page)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
+    onError: onPageError,
   });
 
   if (isLoading) return <FullPageLoader />;
+  const pageError = setHome.error ?? duplicate.error ?? unpublish.error ?? remove.error;
 
   return (
     <div>
@@ -52,6 +61,7 @@ export function PagesList() {
           {t('pages.create')}
         </button>
       </div>
+      {pageError && <p role="alert" className="mb-3 text-sm text-red-600">{pageError.message}</p>}
       <div className="overflow-hidden rounded-lg border">
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-gray-600">
@@ -95,7 +105,7 @@ export function PagesList() {
                     </span>
                   ) : (
                     <button
-                      onClick={() => setHome.mutate(page.id)}
+                      onClick={() => setHome.mutate(page)}
                       disabled={setHome.isPending}
                       className="text-xs text-blue-600 hover:underline disabled:opacity-50"
                     >
@@ -109,7 +119,7 @@ export function PagesList() {
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-2 text-xs">
                     <button
-                      onClick={() => duplicate.mutate(page.id)}
+                      onClick={() => duplicate.mutate(page)}
                       disabled={duplicate.isPending}
                       className="text-gray-600 hover:underline disabled:opacity-50"
                     >
@@ -124,7 +134,7 @@ export function PagesList() {
                     </button>
                     {page.status === 'published' ? (
                       <button
-                        onClick={() => unpublish.mutate(page.id)}
+                        onClick={() => unpublish.mutate(page)}
                         disabled={unpublish.isPending}
                         className="text-red-600 hover:underline disabled:opacity-50"
                       >
@@ -133,7 +143,7 @@ export function PagesList() {
                     ) : (
                       <button
                         onClick={() => {
-                          if (window.confirm(t('pages.confirmDelete'))) remove.mutate(page.id);
+                          if (window.confirm(t('pages.confirmDelete'))) remove.mutate(page);
                         }}
                         disabled={remove.isPending}
                         className="text-red-600 hover:underline disabled:opacity-50"

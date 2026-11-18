@@ -9,6 +9,9 @@ public class Page
     [BsonRepresentation(BsonType.ObjectId)]
     public string Id { get; set; } = string.Empty;
 
+    [BsonElement("revision")]
+    public long Revision { get; set; } = 1;
+
     [BsonElement("slug")]
     public string Slug { get; set; } = string.Empty;
 

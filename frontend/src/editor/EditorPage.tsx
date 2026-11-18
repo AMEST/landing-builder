@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../shared/api';
+import { api, ApiError } from '../shared/api';
 import { useAdminPageTitle } from '../shared/usePageTitle';
-import type { Page, PageDomainOption } from '../shared/types';
+import type { Page, PageDomainOption, PageSummary } from '../shared/types';
 import { FullPageLoader } from '../shared/ui/FullPageLoader';
 import { useEditor } from './store';
 import { EditorCanvas } from './Canvas';
@@ -16,7 +16,7 @@ export function EditorPage() {
   const { id } = useParams<{ id: string }>();
   const loadedFor = useRef<string | null>(null);
 
-  const { data: page, isLoading, isError } = useQuery({
+  const { data: page, isLoading, isError, refetch } = useQuery({
     queryKey: ['page', id],
     queryFn: () => api.get<Page>(`/pages/${id}`),
     retry: false,
@@ -41,10 +41,14 @@ export function EditorPage() {
     );
   }
 
-  return <EditorInner />;
+  return <EditorInner reload={async () => {
+    if (!window.confirm(t('editor.confirmReload'))) return;
+    const result = await refetch();
+    if (!result.isError && result.data) useEditor.getState().load(result.data);
+  }} />;
 }
 
-function EditorInner() {
+function EditorInner({ reload }: { reload: () => Promise<void> }) {
   const { selectedId, select } = useEditor();
 
   useEffect(() => {
@@ -75,7 +79,7 @@ function EditorInner() {
 
   return (
     <div className="flex h-screen flex-col">
-      <Toolbar />
+      <Toolbar reload={reload} />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
         <CanvasHost />
@@ -96,9 +100,9 @@ function CanvasHost() {
   );
 }
 
-function Toolbar() {
+function Toolbar({ reload }: { reload: () => Promise<void> }) {
   const t = useT();
-  const { pageId, title, slug, domain, status, saving, dirty, setMeta, undo, redo } = useEditor();
+  const { pageId, title, slug, domain, status, saving, dirty, isHome, lastError, setMeta, undo, redo } = useEditor();
 
   const { data: virtualHosts } = useQuery({
     queryKey: ['page-domain-options'],
@@ -107,7 +111,8 @@ function Toolbar() {
   });
 
   const statusLabel =
-    saving === 'saving' ? t('editor.status.saving')
+    lastError === 'version_conflict' ? t('editor.versionConflict')
+    : saving === 'saving' ? t('editor.status.saving')
     : saving === 'saved' ? t('editor.status.saved')
     : saving === 'error' ? t('editor.status.error')
     : dirty ? t('editor.status.unsaved')
@@ -117,19 +122,7 @@ function Toolbar() {
     const { protocol, hostname, port } = window.location;
     const host = d ?? hostname;
     const portPart = port ? `:${port}` : '';
-    return `${protocol}//${host}${portPart}/${s}`;
-  };
-
-  const publish = async () => {
-    const s = useEditor.getState();
-    if (!s.pageId) return;
-    try {
-      await api.post<Page>(`/pages/${s.pageId}/publish`, {});
-      s.setMeta({ status: 'published' });
-      s.markSaved('saved');
-    } catch {
-      s.markSaved('error');
-    }
+    return `${protocol}//${host}${portPart}/${isHome ? '' : s}`;
   };
 
   return (
@@ -161,11 +154,13 @@ function Toolbar() {
       <span className={`rounded-full px-2 py-0.5 text-xs ${status === 'published' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
         {status}
       </span>
-      <span className="text-xs text-gray-400">{statusLabel}</span>
+      <span role="status" className="text-xs text-gray-500">{statusLabel}</span>
+      {lastError === 'version_conflict' && <button onClick={() => void reload()}
+        className="rounded border px-2 py-1 text-xs">{t('editor.reload')}</button>}
       <div className="ml-auto flex items-center gap-2">
         <button onClick={undo} className="rounded border px-2 py-1 text-xs hover:bg-gray-50" title={t('editor.undoTitle')}>↩</button>
         <button onClick={redo} className="rounded border px-2 py-1 text-xs hover:bg-gray-50" title={t('editor.redoTitle')}>↪</button>
-        <button onClick={saveNow} className="rounded border px-3 py-1 text-xs hover:bg-gray-50">{t('common.save')}</button>
+        <button onClick={() => void saveNow()} disabled={saving === 'saving' || lastError === 'version_conflict'} className="rounded border px-3 py-1 text-xs hover:bg-gray-50">{t('common.save')}</button>
         {status !== 'published' && (
           <a
             href={`/preview/${pageId}`}
@@ -187,7 +182,7 @@ function Toolbar() {
           {t('editor.open')}
         </a>
         {status !== 'published' && (
-          <button onClick={publish} className="rounded bg-green-600 px-3 py-1 text-xs text-white hover:bg-green-700">
+          <button onClick={() => void saveNow(true)} disabled={saving === 'saving' || lastError === 'version_conflict'} className="rounded bg-green-600 px-3 py-1 text-xs text-white hover:bg-green-700">
             {t('editor.publish')}
           </button>
         )}
@@ -196,35 +191,61 @@ function Toolbar() {
   );
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
+const writes = new Set<string>();
 
-async function saveNow() {
-  const s = useEditor.getState();
-  if (!s.pageId || !s.tree) return;
-  s.markSaved('saving');
+async function saveNow(publish = false) {
+  const snapshot = useEditor.getState();
+  const { pageId, tree, loadId } = snapshot;
+  if (!pageId || !tree || writes.has(pageId) || snapshot.lastError === 'version_conflict') return;
+  if (!publish && !snapshot.dirty) return;
+
+  writes.add(pageId);
+  useEditor.setState({ saving: 'saving', lastError: '' });
+  const isCurrent = () => {
+    const current = useEditor.getState();
+    return current.pageId === pageId && current.loadId === loadId;
+  };
+
   try {
-    await api.put(`/pages/${s.pageId}`, {
-      title: s.title,
-      slug: s.slug,
-      domain: s.domain,
-      status: s.status,
-      seo: null,
-      root: s.tree,
-    });
-    s.markSaved('saved');
-  } catch {
-    s.markSaved('error');
+    let revision = snapshot.revision;
+    if (snapshot.dirty) {
+      const result = await api.put<PageSummary>(`/pages/${pageId}`, {
+        title: snapshot.title,
+        slug: snapshot.slug,
+        domain: snapshot.domain,
+        status: snapshot.status,
+        seo: snapshot.seo,
+        root: tree,
+        expectedRevision: revision,
+      });
+      revision = result.revision;
+      if (!isCurrent()) return;
+
+      const current = useEditor.getState();
+      const editedDuringSave = current.tree !== tree || current.title !== snapshot.title
+        || current.slug !== snapshot.slug || current.domain !== snapshot.domain;
+      useEditor.setState({ revision, dirty: editedDuringSave, saving: publish ? 'saving' : 'saved' });
+    }
+
+    if (publish && isCurrent() && !useEditor.getState().dirty) {
+      const result = await api.post<PageSummary>(`/pages/${pageId}/publish?expectedRevision=${revision}`);
+      if (isCurrent()) useEditor.setState({ revision: result.revision, status: result.status });
+    }
+    if (isCurrent()) useEditor.setState({ saving: 'saved' });
+  } catch (error) {
+    if (isCurrent()) useEditor.setState({ saving: 'error', lastError: error instanceof ApiError ? error.code ?? '' : '' });
+  } finally {
+    writes.delete(pageId);
   }
 }
 
-// Автосохранение: debounce 1.5 сек по изменениям дерева/меток.
 export function Autosave() {
-  const { tree, pageId, dirty } = useEditor();
+  const { tree, pageId, title, slug, domain, dirty, saving, lastError } = useEditor();
   useEffect(() => {
-    if (!tree || !pageId || !dirty) return;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { void saveNow(); }, 1500);
-    return () => { if (saveTimer) clearTimeout(saveTimer); };
-  }, [tree, pageId, dirty]);
+    if (!tree || !pageId || !dirty || saving === 'saving' || saving === 'error'
+      || lastError === 'version_conflict') return;
+    const timer = setTimeout(() => { void saveNow(); }, 1500);
+    return () => clearTimeout(timer);
+  }, [tree, pageId, title, slug, domain, dirty, saving, lastError]);
   return null;
 }

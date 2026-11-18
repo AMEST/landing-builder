@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Block, Page } from '../shared/types';
+import type { Block, Page, SeoData } from '../shared/types';
 import type { BlockDefinition } from '../shared/blocks/types';
 
 const clone = <T,>(value: T): T => structuredClone(value);
@@ -82,6 +82,10 @@ interface EditorState {
   reset: () => void;
   pageId: string | null;
   tree: Block | null;
+  revision: number;
+  isHome: boolean;
+  seo: SeoData | null;
+  loadId: number;
   title: string;
   slug: string;
   domain: string | null;
@@ -109,7 +113,6 @@ interface EditorState {
   setActiveParent: (parentId: string | null) => void;
   undo: () => void;
   redo: () => void;
-  markSaved: (status: SaveStatus, error?: string) => void;
 }
 
 function newBlock(def: BlockDefinition): Block {
@@ -132,7 +135,7 @@ function regenerateIds(node: Block): Block {
 
 export const useEditor = create<EditorState>((set, get) => {
   const commit = (transform: (tree: Block) => Block, reSelectId: string | null | undefined = undefined) => {
-    const { tree, past } = get();
+    const { tree, past, saving } = get();
     if (!tree) return;
     const next = transform(clone(tree));
     if (next === tree) return;
@@ -141,7 +144,7 @@ export const useEditor = create<EditorState>((set, get) => {
       past: [...past.slice(-HISTORY_LIMIT), tree],
       future: [],
       dirty: true,
-      saving: 'idle',
+      saving: saving === 'saving' ? saving : 'idle',
     };
     if (reSelectId !== undefined) patch.selectedId = reSelectId;
     set(patch);
@@ -149,12 +152,16 @@ export const useEditor = create<EditorState>((set, get) => {
 
   return {
     reset: () => set({
-      pageId: null, tree: null, title: '', slug: '', domain: null, status: 'draft',
+      pageId: null, tree: null, revision: 0, isHome: false, seo: null, title: '', slug: '', domain: null, status: 'draft',
       selectedId: null, activeParentId: null, past: [], future: [],
       dirty: false, saving: 'idle', lastError: '',
     }),
     pageId: null,
     tree: null,
+    revision: 0,
+    isHome: false,
+    seo: null,
+    loadId: 0,
     title: '',
     slug: '',
     domain: null,
@@ -170,6 +177,10 @@ export const useEditor = create<EditorState>((set, get) => {
     load: (page) => {
       set({
         pageId: page.id,
+        loadId: get().loadId + 1,
+        revision: page.revision,
+        isHome: page.isHome,
+        seo: page.seo ?? null,
         tree: clone(page.root),
         title: page.title,
         slug: page.slug,
@@ -190,7 +201,7 @@ export const useEditor = create<EditorState>((set, get) => {
     updateBlock: (id, props) =>
       commit((tree) => updateNodeProps(tree, id, props)),
 
-    setMeta: (patch) => set({ ...patch, dirty: true, saving: 'idle' }),
+    setMeta: (patch) => set(state => ({ ...patch, dirty: true, saving: state.saving === 'saving' ? 'saving' : 'idle' })),
 
     addBlock: (parentId, def) => {
       const block = newBlock(def);
@@ -310,6 +321,5 @@ export const useEditor = create<EditorState>((set, get) => {
       });
     },
 
-    markSaved: (saving, error = '') => set({ saving, lastError: error, dirty: saving !== 'saved' ? get().dirty : false }),
   };
 });

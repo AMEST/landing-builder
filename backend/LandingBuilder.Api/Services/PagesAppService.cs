@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using LandingBuilder.Api.Authorization;
 using LandingBuilder.Core.Interfaces;
 using LandingBuilder.Api.Mappers;
 using LandingBuilder.Core.Models;
 using LandingBuilder.Core.Services;
 using LandingBuilder.Shared.DTOs;
+using MongoDB.Driver;
 
 namespace LandingBuilder.Api.Services;
 
@@ -13,13 +15,17 @@ public class PagesAppService : IPagesAppService
     private readonly IPageRepository _pages;
     private readonly IVirtualHostRepository _virtualHosts;
     private readonly IPreferredLanguageService _language;
+    private readonly IPageValidationAppService _validation;
+    private readonly ILogger<PagesAppService> _logger;
 
-    public PagesAppService(IPageRepository pages, IVirtualHostRepository virtualHosts, IPreferredLanguageService language, IUserAccessAppService access)
+    public PagesAppService(IPageRepository pages, IVirtualHostRepository virtualHosts, IPreferredLanguageService language, IUserAccessAppService access, IPageValidationAppService validation, ILogger<PagesAppService> logger)
     {
         _access = access;
         _pages = pages;
         _virtualHosts = virtualHosts;
         _language = language;
+        _validation = validation;
+        _logger = logger;
     }
 
     public async Task<List<PageDomainOptionDto>> DomainOptionsAsync(string userId)
@@ -35,6 +41,20 @@ public class PagesAppService : IPagesAppService
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var pages = await _pages.GetAllAsync();
         return pages.Select(p => p.ToSummary()).ToList();
+    }
+
+    public async Task<PagedPagesDto> ListAsync(string userId, string? domain, string? status, string? search, int page, int pageSize)
+    {
+        await _access.EnsureAsync(userId, UserPermissions.Pages);
+        if (status is not (null or "draft" or "published") || search?.Length > 128
+            || (!string.IsNullOrWhiteSpace(domain) && !VirtualHostValidator.IsValid(domain)))
+            throw new DomainValidationException("invalid_filter", "Use a valid domain and status and a search of at most 128 characters.");
+        page = Math.Clamp(page, 1, 1_000_000);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var (items, total) = await _pages.ListAsync(domain is not null,
+            string.IsNullOrWhiteSpace(domain) ? null : VirtualHostValidator.Normalize(domain),
+            status, search, page, pageSize);
+        return new PagedPagesDto(items.Select(p => p.ToSummary()).ToList(), total, page, pageSize);
     }
 
     public async Task<PageDto?> GetAsync(string userId, string id)
@@ -70,7 +90,7 @@ public class PagesAppService : IPagesAppService
                 Children = new List<BlockNode>()
             }
         };
-        await _pages.CreateAsync(page);
+        await CreatePageAsync(page);
         return page.ToSummary();
     }
 
@@ -79,6 +99,7 @@ public class PagesAppService : IPagesAppService
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var page = await _pages.GetByIdAsync(id);
         if (page is null) return null;
+        EnsureRevision(page, request.ExpectedRevision);
 
         if (!SlugValidator.IsValid(request.Slug))
             throw new DomainValidationException("invalid_slug", _language.Text("Slug должен быть ^[a-z0-9-]{3,64}$", "Slug must match ^[a-z0-9-]{3,64}$"));
@@ -98,14 +119,17 @@ public class PagesAppService : IPagesAppService
                     _language.Text($"У домена '{domain ?? "default"}' уже есть главная страница", $"Domain '{domain ?? "default"}' already has a home page"), 409);
         }
 
-        var (valid, treeError) = BlockTreeValidator.Validate(request.Root.ToBlockNode());
+        if (string.IsNullOrWhiteSpace(request.Title))
+            throw new DomainValidationException("invalid_title", _language.Text("Название обязательно", "Title is required"));
+        var root = request.Root.ToBlockNode();
+        var (valid, treeError) = BlockTreeValidator.Validate(root);
         if (!valid)
             throw new DomainValidationException("invalid_tree", TreeErrorText(treeError));
 
         page.Title = request.Title;
         page.Slug = request.Slug;
         page.Domain = domain;
-        page.Root = request.Root.ToBlockNode();
+        page.Root = root;
         page.Seo = request.Seo is null ? null : new SeoData
         {
             Title = request.Seo.Title ?? string.Empty,
@@ -113,49 +137,91 @@ public class PagesAppService : IPagesAppService
             OgImage = request.Seo.OgImage ?? string.Empty
         };
 
-        await _pages.UpdateAsync(page);
-        return page.ToSummary();
+        await EnsureValidAsync(userId, page);
+        return (await SaveAsync(page)).ToSummary();
     }
 
-    public async Task<PageSummaryDto?> PublishAsync(string userId, string id)
+    public async Task<PageSummaryDto?> PublishAsync(string userId, string id, long expectedRevision)
     {
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var page = await _pages.GetByIdAsync(id);
         if (page is null) return null;
 
+        EnsureRevision(page, expectedRevision);
+        await EnsureValidAsync(userId, page);
         page.Status = "published";
         page.PublishedAt = DateTime.UtcNow;
-        await _pages.UpdateAsync(page);
-        return page.ToSummary();
+        return (await SaveAsync(page)).ToSummary();
     }
 
-    public async Task<PageSummaryDto?> UnpublishAsync(string userId, string id)
+    public async Task<PageSummaryDto?> UnpublishAsync(string userId, string id, long expectedRevision)
     {
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var page = await _pages.GetByIdAsync(id);
         if (page is null) return null;
 
+        EnsureRevision(page, expectedRevision);
         page.Status = "draft";
         page.PublishedAt = null;
-        await _pages.UpdateAsync(page);
-        return page.ToSummary();
+        return (await SaveAsync(page)).ToSummary();
     }
 
-    public async Task<PageSummaryDto?> SetHomeAsync(string userId, string id)
+    public async Task<PageSummaryDto?> SetHomeAsync(string userId, string id, long expectedRevision)
     {
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var page = await _pages.GetByIdAsync(id);
         if (page is null) return null;
 
-        return (await _pages.SetHomeAsync(id, page.Domain)).ToSummary();
+        EnsureRevision(page, expectedRevision);
+        var former = await _pages.GetHomeAsync(page.Domain);
+        if (former is null || former.Id == page.Id)
+            return (await _pages.SetHomeAsync(page, true) ?? throw Conflict()).ToSummary();
+
+        var demoted = await _pages.SetHomeAsync(former, false) ?? throw Conflict();
+        Page promoted;
+        try
+        {
+            promoted = await _pages.SetHomeAsync(page, true) ?? throw Conflict();
+        }
+        catch (Exception error)
+        {
+            await RestoreHomeAsync(demoted, error);
+            throw;
+        }
+        return promoted.ToSummary();
     }
 
-    public async Task<PageSummaryDto?> DuplicateAsync(string userId, string id)
+    private async Task RestoreHomeAsync(Page demoted, Exception error)
+    {
+        Exception? restoreError = null;
+        try
+        {
+            if (await _pages.GetHomeAsync(demoted.Domain) is not null) return;
+            if (await _pages.SetHomeAsync(demoted, true) is not null) return;
+
+            // Retry against the latest revision, preserving concurrent edits to the page.
+            var current = await _pages.GetByIdAsync(demoted.Id);
+            if (current is not null && current.Domain == demoted.Domain && current.CreatedAt == demoted.CreatedAt &&
+                await _pages.SetHomeAsync(current, true) is not null) return;
+            if (await _pages.GetHomeAsync(demoted.Domain) is not null) return;
+        }
+        catch (Exception failure)
+        {
+            restoreError = failure;
+        }
+
+        throw RecoveryFailed("page_home_incomplete", demoted.Id,
+            _language.Text("Не удалось восстановить прежнюю главную страницу. Проверьте, какая страница назначена главной.",
+                "The previous home page could not be restored. Check which page is assigned as home."), error, restoreError);
+    }
+
+    public async Task<PageSummaryDto?> DuplicateAsync(string userId, string id, long expectedRevision)
     {
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var page = await _pages.GetByIdAsync(id);
         if (page is null) return null;
 
+        EnsureRevision(page, expectedRevision);
         var copy = new Page
         {
             Slug = await NextAvailableSlugAsync(page.Slug, page.Domain),
@@ -165,7 +231,7 @@ public class PagesAppService : IPagesAppService
             Root = DeepCopy(page.Root),
             Seo = page.Seo
         };
-        await _pages.CreateAsync(copy);
+        await CreatePageAsync(copy);
         return copy.ToSummary();
     }
 
@@ -174,12 +240,15 @@ public class PagesAppService : IPagesAppService
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var source = await _pages.GetByIdAsync(id);
         if (source is null) return null;
-        if (string.IsNullOrWhiteSpace(request.TargetId) || request.TargetId == id)
+        if (string.IsNullOrWhiteSpace(request.TargetId) || string.Equals(request.TargetId, source.Id, StringComparison.OrdinalIgnoreCase))
             throw new DomainValidationException("invalid_target", _language.Text("Выберите другую страницу для замены", "Select a different page to replace"));
 
         var target = await _pages.GetByIdAsync(request.TargetId);
         if (target is null) return null;
+        EnsureRevision(source, request.ExpectedRevision);
+        EnsureRevision(target, request.TargetExpectedRevision);
 
+        var originalTarget = target.ToDto();
         var oldSlug = target.Slug;
         var oldTitle = target.Title;
         var oldStatus = target.Status;
@@ -192,29 +261,122 @@ public class PagesAppService : IPagesAppService
         target.Status = "draft";
         target.IsHome = false;
         target.PublishedAt = null;
-        await _pages.UpdateAsync(target);
-
         source.Slug = oldSlug;
         source.Title = oldTitle;
         source.Domain = oldDomain;
         source.Seo = oldSeo;
         source.Status = oldStatus;
-        source.PublishedAt = oldStatus == "published" ? DateTime.UtcNow : source.PublishedAt;
+        source.PublishedAt = oldStatus == "published" ? DateTime.UtcNow : null;
         source.IsHome = oldIsHome;
-        await _pages.UpdateAsync(source);
-        return source.ToSummary();
+        await EnsureValidAsync(userId, source);
+        var archived = await SaveAsync(target);
+        Page replacement;
+        try
+        {
+            replacement = await SaveAsync(source);
+        }
+        catch (Exception error)
+        {
+            await RestoreArchivedPageAsync(archived, originalTarget, error);
+            throw;
+        }
+        return replacement.ToSummary();
     }
 
-    public async Task<bool> DeleteAsync(string userId, string id)
+    private async Task RestoreArchivedPageAsync(Page archived, PageDto original, Exception error)
+    {
+        Exception? restoreError = null;
+        try
+        {
+            var restored = (original with { Revision = archived.Revision }).ToEntity();
+            if (await _pages.UpdateAsync(restored) is not null) return;
+
+            // Retry only if the fields written by archiving still match. Keep other edits.
+            var current = await _pages.GetByIdAsync(archived.Id);
+            if (current is not null && current.CreatedAt == archived.CreatedAt && current.Domain == archived.Domain &&
+                current.Slug == archived.Slug && current.Title == archived.Title && current.Status == archived.Status &&
+                current.IsHome == archived.IsHome && current.PublishedAt == archived.PublishedAt)
+            {
+                restored = (current.ToDto() with
+                {
+                    Slug = original.Slug,
+                    Title = original.Title,
+                    Status = original.Status,
+                    IsHome = original.IsHome,
+                    PublishedAt = original.PublishedAt
+                }).ToEntity();
+                if (await _pages.UpdateAsync(restored) is not null) return;
+            }
+        }
+        catch (Exception failure)
+        {
+            restoreError = failure;
+        }
+
+        throw RecoveryFailed("page_replace_incomplete", archived.Id,
+            _language.Text("Не удалось восстановить целевую страницу после сбоя замены. Проверьте её адрес и статус публикации.",
+                "The target page could not be restored after the failed replacement. Check its URL and publication status."), error, restoreError);
+    }
+
+    private DomainValidationException RecoveryFailed(string code, string pageId, string message, Exception error, Exception? restoreError)
+    {
+        _logger.LogError("Page recovery failed with {Code} for {PageId}. Operation error {OperationErrorType} {OperationStackTrace}. Recovery error {RecoveryErrorType} {RecoveryStackTrace}",
+            code, pageId, error.GetType().Name, new StackTrace(error, false).ToString(),
+            restoreError?.GetType().Name, restoreError is null ? null : new StackTrace(restoreError, false).ToString());
+        return new DomainValidationException(code, message, 500);
+    }
+
+    public async Task<bool> DeleteAsync(string userId, string id, long expectedRevision)
     {
         await _access.EnsureAsync(userId, UserPermissions.Pages);
         var page = await _pages.GetByIdAsync(id);
         if (page is null) return false;
+        EnsureRevision(page, expectedRevision);
         if (page.Status == "published")
             throw new DomainValidationException("page_published", _language.Text("Сначала снимите страницу с публикации", "Unpublish the page first"), 409);
 
-        return await _pages.DeleteAsync(id);
+        return await _pages.DeleteAsync(id, expectedRevision) ? true : throw Conflict();
     }
+
+    private async Task CreatePageAsync(Page page)
+    {
+        try { await _pages.CreateAsync(page); }
+        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            throw SlugConflict();
+        }
+    }
+
+    private async Task<Page> SaveAsync(Page page)
+    {
+        try { return await _pages.UpdateAsync(page) ?? throw Conflict(); }
+        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            var home = page.IsHome ? await _pages.GetHomeAsync(page.Domain) : null;
+            if (home is not null && home.Id != page.Id)
+                throw new DomainValidationException("domain_has_home",
+                    _language.Text("В этой зоне уже есть главная страница", "This zone already has a home page"), 409);
+            throw SlugConflict();
+        }
+    }
+
+    private DomainValidationException SlugConflict() =>
+        new("slug_exists", _language.Text("Такой slug уже занят в этой зоне", "This slug is already in use in this zone"), 409);
+
+    private async Task EnsureValidAsync(string userId, Page page)
+    {
+        var issues = await _validation.ValidateAsync(userId, page, requireCatalog: false);
+        if (issues.Count > 0)
+            throw new DomainValidationException("invalid_page", issues[0].Message, details: issues);
+    }
+
+    internal static void EnsureRevision(Page page, long expectedRevision)
+    {
+        if (page.Revision != expectedRevision) throw Conflict();
+    }
+
+    internal static DomainValidationException Conflict() =>
+        new("version_conflict", "Page changed. Reload it and try again.", 409);
 
     /// Приводит домен из запроса к каноническому виду и проверяет, что он зарегистрирован.
     /// null/пусто = default-зона.
@@ -250,7 +412,8 @@ public class PagesAppService : IPagesAppService
     {
         for (var i = 2; i < 1000; i++)
         {
-            var candidate = $"{baseSlug}-{i}";
+            var suffix = $"-{i}";
+            var candidate = baseSlug[..Math.Min(baseSlug.Length, 64 - suffix.Length)] + suffix;
             if (!await _pages.SlugExistsAsync(candidate, domain))
                 return candidate;
         }
@@ -258,11 +421,11 @@ public class PagesAppService : IPagesAppService
             _language.Text("Не удалось подобрать свободный slug — сократите название", "Could not find a free slug — please shorten the title"), 409);
     }
 
-    private static BlockNode DeepCopy(BlockNode source) => new()
+    internal static BlockNode DeepCopy(BlockNode source, bool newIds = true) => new()
     {
-        Id = source.Id,
+        Id = newIds ? $"blk_{Nanoid.Generate()}" : source.Id,
         Type = source.Type,
         Props = new Dictionary<string, object>(source.Props),
-        Children = source.Children?.Select(DeepCopy).ToList()
+        Children = source.Children?.Select(child => DeepCopy(child, newIds)).ToList()
     };
 }

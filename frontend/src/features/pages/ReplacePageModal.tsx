@@ -14,15 +14,19 @@ export function ReplacePageModal({
   const t = useT();
   const queryClient = useQueryClient();
   const [targetId, setTargetId] = useState<string>('');
+  const [targetRevision, setTargetRevision] = useState(0);
   const [error, setError] = useState('');
 
   const replace = useMutation({
-    mutationFn: () => api.put<PageSummary>(`/pages/${page.id}/replace`, { targetId }),
+    mutationFn: () => api.put<PageSummary>(`/pages/${page.id}/replace`, { targetId, expectedRevision: page.revision, targetExpectedRevision: targetRevision }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pages'] });
       onClose();
     },
-    onError: (err: unknown) => setError(err instanceof Error ? err.message : t('pages.replaceModal.error')),
+    onError: (err: unknown) => {
+      setError(err instanceof Error ? err.message : t('pages.replaceModal.error'));
+      void queryClient.invalidateQueries({ queryKey: ['pages'] });
+    },
   });
 
   const targets = pages.filter((p) => p.id !== page.id);
@@ -39,7 +43,10 @@ export function ReplacePageModal({
           <select
             className="mt-1 w-full rounded border p-2 text-sm"
             value={targetId}
-            onChange={(e) => setTargetId(e.target.value)}
+            onChange={(e) => {
+            setTargetId(e.target.value);
+            setTargetRevision(targets.find(target => target.id === e.target.value)?.revision ?? 0);
+          }}
           >
             <option value="">{t('pages.replaceModal.selectTarget')}</option>
             {targets.map((t) => (

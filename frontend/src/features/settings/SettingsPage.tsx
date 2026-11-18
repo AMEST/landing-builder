@@ -6,10 +6,14 @@ import type { BackupSummary, SiteSettings } from '../../shared/types';
 import { FullPageLoader } from '../../shared/ui/FullPageLoader';
 import { MediaPickerModal } from '../media/MediaPickerModal';
 import { usePublicSettings, PUBLIC_SETTINGS_KEY } from './useSiteSettings';
+import { McpSettingsSection } from './McpSettingsSection';
+import { useAuth } from '../auth/store';
+import { hasPermission, permissions } from '../../shared/permissions';
 import { useT, languages } from '../../i18n';
 
 export function SettingsPage() {
   const t = useT();
+  const canManageMcp = useAuth(state => hasPermission(state.user, permissions.mcp));
   useAdminPageTitle(t('settings.title'));
   const { data, isLoading } = useQuery({
     queryKey: ['settings'],
@@ -267,6 +271,8 @@ export function SettingsPage() {
           {save.isPending ? t('common.saving') : t('common.save')}
         </button>
       </div>
+
+      {canManageMcp && <McpSettingsSection />}
 
       {pickerTarget && (
         <MediaPickerModal

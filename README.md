@@ -234,6 +234,17 @@ npm --prefix frontend test
 
 Mongo поднимается контейнером, backend — `dotnet run` из `backend/LandingBuilder.Api/` (по умолчанию `http://localhost:5000`; в `wwwroot` лежит индекс-заглушка), frontend dev-сервер — `npm run dev` в `frontend/` (порт 5173; для dev настроен CORS и Vite proxy `/api` → `http://localhost:5000`). API в dev доступен через прокси: `http://localhost:5173/api`.
 
+### Каталог блоков MCP
+
+При локальном запуске backend использует сохранённый в репозитории каталог `frontend/mcp/block-catalog.json`, если свежий артефакт ещё не собран. После изменения определений блоков обновите сохранённый каталог из корня репозитория и добавьте его в тот же коммит.
+
+```bash
+npm --prefix frontend run build:mcp-catalog
+cp frontend/artifacts/mcp/block-catalog.json frontend/mcp/block-catalog.json
+```
+
+`npm run build` всегда генерирует свежий каталог из определений блоков в `frontend/artifacts/mcp/block-catalog.json`. Docker копирует этот артефакт в образ. Для собственного пути используйте `Mcp__CatalogPath`. После обновления каталога перезапустите backend.
+
 ### Конвенции (кратко)
 
 - Контроллеры тонкие: принимают запрос → вызывают метод AppService (с `userId` аргументом) → возвращают HTTP-ответ.

@@ -75,6 +75,7 @@ public sealed class UserTestApplication : WebApplicationFactory<Program>
         Database = new MongoClient(_connection).GetDatabase(DatabaseName);
         await using var scope = Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IUserRepository>().InitializeAsync();
+        await scope.ServiceProvider.GetRequiredService<IPageRepository>().InitializeAsync();
         await scope.ServiceProvider.GetRequiredService<SuperadminSeeder>().SeedIfEmptyAsync();
     }
 
@@ -175,6 +176,10 @@ public class UserManagementTests(MongoFixture mongo) : IAsyncLifetime
         const string missing = "0123456789abcdef01234567";
         yield return ("GET", "/api/pages", UserPermissions.Pages, null);
         yield return ("GET", "/api/pages/domain-options", UserPermissions.DomainOptions, null);
+        yield return ("GET", "/api/settings/mcp", UserPermissions.Mcp, null);
+        yield return ("PUT", "/api/settings/mcp", UserPermissions.Mcp, null);
+        yield return ("POST", "/api/settings/mcp/token", UserPermissions.Mcp, null);
+        yield return ("DELETE", "/api/settings/mcp/token", UserPermissions.Mcp, null);
         yield return ("GET", "/api/pages/" + missing, UserPermissions.Pages, null);
         yield return ("POST", "/api/pages", UserPermissions.Pages, new { slug = "test-page", title = "Test" });
         yield return ("PUT", "/api/pages/" + missing, UserPermissions.Pages, null);
