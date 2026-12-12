@@ -88,6 +88,7 @@ After startup:
 | `Session__TtlDays` | Session cookie lifetime (1..90) | `7` |
 | `Session__Secure` | Force the `Secure` flag on the session cookie (HTTPS-only); `false` — Secure only on HTTPS requests | `false` |
 | `Security__AllowUnsafeHtml` | Allow arbitrary HTML/CSS/JS in html blocks without sanitization (JS execution on the frontend) | `false` |
+| `Security__TrustedProxies` | Trusted proxies and subnets for `X-Forwarded-*` headers — comma-separated IPs or CIDRs; empty trusts any client | empty |
 | `Media__MaxSizeMb` | Max upload size in MB (1..100) | `10` |
 | `Media__AllowedMime__0`, `Media__AllowedMime__1`, … | Allowed MIME types; edit the `web` service's `environment` | PNG, JPEG, WebP, GIF, PDF, MP4 |
 | `Telegram__BotToken` | Telegram bot token for form notifications | empty |
@@ -96,6 +97,28 @@ After startup:
 | `AdminSeed__ProtectedAdminId` | Original admin ID for an ambiguous legacy migration | inferred from a single legacy superadmin |
 
 Compose forwards values from the environment or a local `.env` file. Do not commit secrets. `AdminSeed__LoginSeed` and `AdminSeed__PasswordSeed` apply when creating an empty database; restarting does not change an existing password.
+
+### Trusted proxies and `X-Forwarded-*` headers
+
+The app determines the real client IP and scheme (`http`/`https`) from the `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host` headers. Clients can forge these headers, so they must only be trusted from your own proxies/load balancers. Otherwise, spoofing `X-Forwarded-For` bypasses rate limiting — password brute force on login and spam through public forms.
+
+Set the balancer addresses via `Security__TrustedProxies` (in `appsettings.json` — `Security:TrustedProxies`): comma-separated IP addresses and CIDR subnets.
+
+```bash
+# docker compose / podman-compose — in the environment or a .env file
+Security__TrustedProxies=10.0.0.0/8,192.168.1.10,2001:db8::/32
+```
+
+```jsonc
+// backend/LandingBuilder.Api/appsettings.json (or appsettings.Production.json)
+"Security": {
+  "TrustedProxies": "10.0.0.0/8, 192.168.1.10, 2001:db8::/32"
+}
+```
+
+- **Empty (default)** — the app trusts these headers from any client. Convenient for local development and demos, but in production it allows bypassing rate limiting if the app is reachable directly.
+- **Set the real proxy/balancer addresses in production** — only their headers will be honored. The app is designed to run behind a reverse proxy/load balancer; with direct public access and no proxy the setting is pointless.
+- An invalid IP or subnet makes the app **fail to start** with a clear error message.
 
 ## First administrator login
 

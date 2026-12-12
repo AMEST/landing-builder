@@ -88,6 +88,7 @@ podman-compose up -d --force-recreate web
 | `Session__TtlDays` | Срок жизни cookie-сессии (1..90) | `7` |
 | `Session__Secure` | Форсировать флаг `Secure` у cookie-сессии (HTTPS-only); `false` — Secure только при HTTPS-запросе | `false` |
 | `Security__AllowUnsafeHtml` | Разрешить произвольный HTML/CSS/JS в html-блоках без санитайзинга (выполнение JS на фронте) | `false` |
+| `Security__TrustedProxies` | Доверенные прокси и подсети для заголовков `X-Forwarded-*` — IP или CIDR через запятую; пусто — доверять любому клиенту | пусто |
 | `Media__MaxSizeMb` | Макс. размер файла при загрузке (1..100) | `10` |
 | `Media__AllowedMime__0`, `Media__AllowedMime__1`, … | Разрешённые MIME-типы; изменяются в `environment` сервиса `web` | PNG, JPEG, WebP, GIF, PDF, MP4 |
 | `Telegram__BotToken` | Токен бота Telegram для уведомлений форм | пусто |
@@ -96,6 +97,28 @@ podman-compose up -d --force-recreate web
 | `AdminSeed__ProtectedAdminId` | ID исходного admin при неоднозначной миграции старой БД | определяется по единственному legacy superadmin |
 
 Compose передаёт значения из окружения или локального файла `.env`. Файл с секретами не коммитьте. Параметры `AdminSeed__LoginSeed` и `AdminSeed__PasswordSeed` используются при создании пустой БД; повторный запуск не меняет существующий пароль.
+
+### Доверенные прокси и заголовки `X-Forwarded-*`
+
+Приложение определяет реальный IP клиента и схему (`http`/`https`) из заголовков `X-Forwarded-For`, `X-Forwarded-Proto` и `X-Forwarded-Host`. Эти заголовки подделываются клиентом, поэтому доверять им можно только от своих прокси/балансировщиков. Иначе подменой `X-Forwarded-For` обходится rate-limit — перебор паролей на входе и спам через публичные формы.
+
+Задайте адреса балансировщиков через `Security__TrustedProxies` (в `appsettings.json` — `Security:TrustedProxies`): IP-адреса и подсети в формате CIDR через запятую.
+
+```bash
+# docker compose / podman-compose — в окружении или в .env
+Security__TrustedProxies=10.0.0.0/8,192.168.1.10,2001:db8::/32
+```
+
+```jsonc
+// backend/LandingBuilder.Api/appsettings.json (или appsettings.Production.json)
+"Security": {
+  "TrustedProxies": "10.0.0.0/8, 192.168.1.10, 2001:db8::/32"
+}
+```
+
+- **Пусто (по умолчанию)** — заголовкам доверяет любой клиент. Это удобно для локальной разработки и демо, но в продакшене открывает обход rate-limit, если приложение доступно напрямую.
+- **В проде укажите реальные адреса** прокси/балансировщиков — только их заголовки будут учитываться. Приложение рассчитано на работу за reverse-proxy/балансировщиком; при прямом публичном доступе без прокси настройка смысла не имеет.
+- Некорректный IP или подсеть — приложение **не стартует** с понятным сообщением об ошибке.
 
 ## Первый вход администратора
 

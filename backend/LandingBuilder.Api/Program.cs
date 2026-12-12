@@ -2,6 +2,7 @@ using LandingBuilder.Api;
 using LandingBuilder.Api.Seeding;
 using LandingBuilder.Api.Mcp;
 using LandingBuilder.Api.Spa;
+using LandingBuilder.Core.Services;
 using LandingBuilder.Core.Settings;
 using LandingBuilder.Data;
 using LandingBuilder.Data.Bson;
@@ -56,8 +57,14 @@ var forwardedHeadersOptions = new ForwardedHeadersOptions
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
     RequireHeaderSymmetry = false
 };
+// Доверенные прокси/подсети из Security:TrustedProxies (IP или CIDR через запятую).
+// Пусто — заголовкам X-Forwarded-* доверяет любой клиент (поведение по умолчанию).
+var securityOptions = builder.Configuration.GetSection(SecurityOptions.SectionName).Get<SecurityOptions>() ?? new SecurityOptions();
+var (trustedProxies, trustedNetworks) = TrustedProxyParser.Parse(securityOptions.TrustedProxies);
 forwardedHeadersOptions.KnownIPNetworks.Clear();
 forwardedHeadersOptions.KnownProxies.Clear();
+foreach (var network in trustedNetworks) forwardedHeadersOptions.KnownIPNetworks.Add(network);
+foreach (var proxy in trustedProxies) forwardedHeadersOptions.KnownProxies.Add(proxy);
 app.CaptureMcpPeer();
 app.UseForwardedHeaders(forwardedHeadersOptions);
 

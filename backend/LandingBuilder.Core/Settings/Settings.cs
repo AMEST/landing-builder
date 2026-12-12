@@ -20,6 +20,11 @@ public class SecurityOptions
     public const string SectionName = "Security";
     /// <summary>Разрешить произвольный HTML/CSS/JS в html-блоках без санитайзинга на фронте.</summary>
     public bool AllowUnsafeHtml { get; set; }
+    /// <summary>
+    /// Доверенные прокси и подсети для заголовков X-Forwarded-* — IP или CIDR через запятую
+    /// (например, "10.0.0.0/8, 192.168.1.1"). Пусто — заголовкам доверяет любой клиент.
+    /// </summary>
+    public string TrustedProxies { get; set; } = string.Empty;
 }
 
 public class MediaOptions

@@ -28,6 +28,7 @@ services:
       Session__TtlDays: ${Session__TtlDays:-7}
       Session__Secure: ${Session__Secure:-false}
       Security__AllowUnsafeHtml: ${Security__AllowUnsafeHtml:-false}
+      Security__TrustedProxies: ${Security__TrustedProxies:-}
       Media__MaxSizeMb: ${Media__MaxSizeMb:-10}
       Media__AllowedMime__0: image/png
       Media__AllowedMime__1: image/jpeg

@@ -35,6 +35,11 @@ app.UseForwardedHeaders(forwardedHeadersOptions);
 `KnownProxies`/`KnownNetworks` адресом реального прокси/сети, а не очищать их;
 плюс вынести rate-limit ключ из одного лишь IP (например, IP+login).
 
+**Статус:** частично закрыто — добавлена настройка `Security:TrustedProxies`
+(IP или CIDR через запятую, `Program.cs`), которая заполняет `KnownProxies`/`KnownIPNetworks`.
+Пустое значение сохраняет прежнее поведение (доверие всем заголовкам); в проде
+следует задать реальные адреса прокси/подсети. Вынос ключа rate-limit из одного IP — отдельная задача.
+
 ---
 
 ## 🟠 MEDIUM
