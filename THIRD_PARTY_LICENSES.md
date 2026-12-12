@@ -26,8 +26,7 @@ The main project is distributed under the Unlicense (see [LICENSE](LICENSE)). Th
 | Scrypt.NET (v1.3.0) | ISC |
 | Serilog.AspNetCore (v10.0.0) | Apache-2.0 |
 | Serilog.Sinks.Console (v6.1.1) | Apache-2.0 |
-| Skidbladnir.DataProtection.MongoDb (local adaptation in `backend/`; upstream license included there) | GPL-3.0 |
-| Skidbladnir.Modules (v2.0.0; upstream repository license) | GPL-3.0 |
+| Skidbladnir.DataProtection.MongoDb (local adaptation in `backend/`, derived from Skidbladnir; relicensed to the public domain by the copyright holder) | Unlicense |
 
 ## Frontend (React + Vite)
 

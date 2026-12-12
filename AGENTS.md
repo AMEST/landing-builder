@@ -34,8 +34,10 @@ landing-constructor/
 ### Key Layers and Dependencies
 - `Shared` references nothing; `Data` → `Core`; `Core` is autonomous (domain only, no DTO/mappers);
 - The Data Protection provider is temporarily copied from Skidbladnir into `backend/Skidbladnir.DataProtection.MongoDb/` (see its README).
-  Preserve its legacy key document format. Its `IXmlRepository` contract requires synchronous
-  driver calls; this upstream framework boundary is the exception to the async-only rule below.
+  It is derived from the author's own Skidbladnir work and relicensed to the public domain (Unlicense);
+  do not reintroduce GPL-only dependencies. Preserve its legacy key document format. Its `IXmlRepository`
+  contract requires synchronous driver calls; this upstream framework boundary is the exception to the
+  async-only rule below.
 - `Api` → `Core`, `Data`, `Shared` + Mapperly/Scrypt (composition root, HTTP, DI, application-layer Services/, mappers/);
 - AppServices and their interfaces — application layer, live in `Api/Services/`; mappers (Mapperly) — in `Api/Mappers/`;
   in `Core` — domain entities and domain services only, no mappers or DTO.
