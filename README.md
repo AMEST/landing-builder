@@ -1,48 +1,48 @@
-# Конструктор лендингов
+# Landing Page Constructor
 
-[🇷🇺 Русский](README.md) · [🇬🇧 English](README_EN.md)
+[🇬🇧 English](README.md) · [🇷🇺 Русский](README_RU.md)
 
-Самостоятельно размещаемый конструктор лендингов: backend .NET 10 + MongoDB, SPA-админка (React + Vite) и публичная отдача опубликованных страниц. Лендинги собираются из блоков перетаскиванием в веб-редакторе, блок-схема страницы хранится в MongoDB в виде дерева узлов.
+A self-hosted landing page builder: .NET 10 + MongoDB backend, a SPA admin panel (React + Vite), and public serving of published pages. Landing pages are built by dragging blocks in a web editor; the page block-tree is stored in MongoDB.
 
-Проект выложен в общественное достояние (license: Unlicense) — см. [LICENSE](LICENSE).
+Released into the public domain under the Unlicense — see [LICENSE](LICENSE).
 
 ---
 
-## Возможности
+## Features
 
-- **Визуальный конструктор страниц**: canvas с drag & drop, дерево блоков, инспектор свойств, превью черновика.
-- **Библиотека блоков**: текст, заголовок, изображение, кнопка, ссылка, секция, колонки, слайдер, разделитель, HTML, iframe, таблица, форма обратной связи.
-- **Страницы**: CRUD, публикация/снятие с публикации, дублирование, «заменить страницу», назначение главной страницы.
-- **Формы с заявками**: конструктор полей, уведомления в Telegram, анти-спам (honeypot + минимальное время отправки), таблица заявок с фильтрами/статусами и экспортом в CSV.
-- **Медиатека**: загрузка файлов в GridFS, лимиты по размеру и MIME, раздача изображений из метаданных GridFS.
-- **Резервное копирование**: экспорт содержимого (страницы, формы, заявки, настройки) в JSON и медиа в ZIP, импорт с полной заменой — для переноса и восстановления сайта.
-- **Настройки сайта**: название, favicon, глобальный CSS, meta-description и og:image.
-- **SEO для краулеров без JS**: при отдаче `index.html` сервер подставляет `<title>`, `description` и Open Graph-теги (общие из настроек, либо SEO конкретной страницы для `/` и `/:slug`); значения кешируются на 5 минут.
-- **Пользователи и доступ**: роли admin/editor/manager, управление пользователями и паролями, защищённый первый admin, отзыв сессий при изменениях доступа. Editor управляет содержимым и заявками; manager работает только с заявками.
-- **Монолит в одном образе**: `frontend/` собирается в `wwwroot` при сборке Docker-образа `web`.
+- **Visual page builder**: drag & drop canvas, block tree, property inspector, draft preview.
+- **Block library**: text, heading, image, button, link, section, columns, slider, divider, HTML, iframe, table, feedback form.
+- **Pages**: CRUD, publish/unpublish, duplicate, "replace page", set home page.
+- **Forms with submissions**: field builder, Telegram notifications, anti-spam (honeypot + minimum submit time), submissions table with filters/statuses and CSV export.
+- **Media library**: upload to GridFS with size/MIME limits, images served from GridFS metadata.
+- **Backup**: export content (pages, forms, submissions, settings) to JSON and media to ZIP, import with a full replace — for site migration and restore.
+- **Site settings**: site title, favicon, global CSS, meta-description and og:image.
+- **SEO for crawlers without JS**: when serving `index.html` the server injects `<title>`, `description` and Open Graph tags (site-wide from settings, or the specific page's SEO for `/` and `/:slug`); values are cached for 5 minutes.
+- **Users and access**: admin/editor/manager roles, user and password management, a protected original admin, and session revocation after access changes. Editors manage content and submissions; managers work with submissions only.
+- **Single image monolith**: `frontend/` is built into `wwwroot` during the `web` Docker image build.
 
-## Технологии
+## Technology stack
 
-| Слой | Стек |
+| Layer | Stack |
 |---|---|
 | Backend | .NET 10 (ASP.NET Core), MongoDB (MongoDB.Driver), Riok.Mapperly, Scrypt.NET, Serilog, Skidbladnir.DataProtection.MongoDB |
 | Frontend | React 18, Vite 5, TypeScript, TanStack Query, zustand, react-router, Tailwind CSS, @dnd-kit, Tiptap, react-hook-form, zod |
-| Инфраструктура | Docker или Podman (сервисы `web` + `mongo`), Compose-сеть, health-check MongoDB |
+| Infrastructure | Docker or Podman (`web` + `mongo` services), Compose networking, MongoDB health-check |
 
-Полный перечень зависимостей и их лицензий: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+A full list of dependencies and their licenses: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-## Требования
+## Requirements
 
-- **Контейнерный runtime — один на выбор**: Docker Engine/Docker Desktop с Compose (`docker compose`) либо Podman 4+ с установленным `podman-compose`. Runtime должен быть запущен; на macOS/Windows для Podman запустите Podman machine.
-- **Для локальной разработки вне контейнеров**: .NET SDK 10 и Node.js 20+ (npm). При сборке через Compose они устанавливаются внутри build-образов.
-- **База данных**: MongoDB 7 поднимается сервисом `mongo` из `docker-compose.yml`; порт БД доступен внутри Compose-сети.
-- Учётные данные админки задаются через окружение или генерируются при первом старте для демо/тестов (см. ниже).
+- **Choose one container runtime**: Docker Engine/Docker Desktop with Compose (`docker compose`), or Podman 4+ with `podman-compose` installed. The runtime must be running; on macOS/Windows, start the Podman machine when using Podman.
+- **For local development outside containers**: .NET SDK 10 and Node.js 20+ (npm). Compose builds use SDKs from the build images.
+- **Database**: MongoDB 7 runs as the `mongo` service from `docker-compose.yml`; its port is accessible within the Compose network.
+- Admin credentials come from the environment, or are generated on the first start for demo/test installations (see below).
 
-## Развёртывание
+## Deployment
 
-Данные MongoDB держатся в volume `mongo_data` — при пересоздании контейнера `web` они сохраняются.
+MongoDB data lives in the `mongo_data` volume — it survives `web` container recreation.
 
-При обновлении используйте прежнее имя Compose-проекта (`-p` или `COMPOSE_PROJECT_NAME`), чтобы подключить существующий том с данными.
+When updating, keep the existing Compose project name (`-p` or `COMPOSE_PROJECT_NAME`) to reuse the existing data volume.
 
 Docker:
 
@@ -58,9 +58,9 @@ podman-compose up -d --build
 podman-compose ps
 ```
 
-Если для Podman настроен внешний Compose provider, можно использовать [`podman compose`](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) вместо `podman-compose`. Все команды выполняются из корня репозитория.
+With an external Compose provider configured, [`podman compose`](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) can replace `podman-compose`. Run all commands from the repository root.
 
-Для обновления после изменения исходников соберите образ и явно пересоздайте `web`:
+To apply source changes, rebuild the image and explicitly recreate `web`:
 
 ```bash
 # Docker
@@ -72,64 +72,64 @@ podman-compose build web
 podman-compose up -d --force-recreate web
 ```
 
-После старта:
+After startup:
 
-- SPA-админка и публичные лендинги — `http://localhost:8080`;
+- SPA admin and public landing pages — `http://localhost:8080`;
 - health-check — `http://localhost:8080/health`;
-- web ходит в Mongo по `mongodb://mongo:27017` через [сеть и DNS сервисов Compose](https://docs.docker.com/compose/how-tos/networking/). Запуск `web` ожидает успешный health-check MongoDB.
+- web reaches Mongo at `mongodb://mongo:27017` through [Compose service networking and DNS](https://docs.docker.com/compose/how-tos/networking/). The `web` service waits for MongoDB's health-check to succeed.
 
-### Переменные окружения (контейнер `web`)
+### Environment variables (`web` container)
 
-| Переменная | Описание | По умолчанию |
+| Variable | Description | Default |
 |---|---|---|
-| `WEB_PORT` | Публикуемый порт приложения на хосте | `8080` |
-| `Mongo__ConnectionString` | Подключение к MongoDB | `mongodb://mongo:27017` |
-| `Mongo__DatabaseName` | Имя БД | `landing` |
-| `Session__TtlDays` | Срок жизни cookie-сессии (1..90) | `7` |
-| `Session__Secure` | Форсировать флаг `Secure` у cookie-сессии (HTTPS-only); `false` — Secure только при HTTPS-запросе | `false` |
-| `Security__AllowUnsafeHtml` | Разрешить произвольный HTML/CSS/JS в html-блоках без санитайзинга (выполнение JS на фронте) | `false` |
-| `Security__TrustedProxies` | Доверенные прокси и подсети для заголовков `X-Forwarded-*` — IP или CIDR через запятую; пусто — доверять любому клиенту | пусто |
-| `Media__MaxSizeMb` | Макс. размер файла при загрузке (1..100) | `10` |
-| `Media__AllowedMime__0`, `Media__AllowedMime__1`, … | Разрешённые MIME-типы; изменяются в `environment` сервиса `web` | PNG, JPEG, WebP, GIF, PDF, MP4 |
-| `Telegram__BotToken` | Токен бота Telegram для уведомлений форм | пусто |
-| `AdminSeed__LoginSeed` | Логин первого защищённого администратора | генерируется |
-| `AdminSeed__PasswordSeed` | Пароль первого защищённого администратора | генерируется |
-| `AdminSeed__ProtectedAdminId` | ID исходного admin при неоднозначной миграции старой БД | определяется по единственному legacy superadmin |
+| `WEB_PORT` | Application port published on the host | `8080` |
+| `Mongo__ConnectionString` | MongoDB connection string | `mongodb://mongo:27017` |
+| `Mongo__DatabaseName` | Database name | `landing` |
+| `Session__TtlDays` | Session cookie lifetime (1..90) | `7` |
+| `Session__Secure` | Force the `Secure` flag on the session cookie (HTTPS-only); `false` — Secure only on HTTPS requests | `false` |
+| `Security__AllowUnsafeHtml` | Allow arbitrary HTML/CSS/JS in html blocks without sanitization (JS execution on the frontend) | `false` |
+| `Security__TrustedProxies` | Trusted proxies and subnets for `X-Forwarded-*` headers — comma-separated IPs or CIDRs; empty trusts any client | empty |
+| `Media__MaxSizeMb` | Max upload size in MB (1..100) | `10` |
+| `Media__AllowedMime__0`, `Media__AllowedMime__1`, … | Allowed MIME types; edit the `web` service's `environment` | PNG, JPEG, WebP, GIF, PDF, MP4 |
+| `Telegram__BotToken` | Telegram bot token for form notifications | empty |
+| `AdminSeed__LoginSeed` | Original protected administrator's login | generated |
+| `AdminSeed__PasswordSeed` | Original protected administrator's password | generated |
+| `AdminSeed__ProtectedAdminId` | Original admin ID for an ambiguous legacy migration | inferred from a single legacy superadmin |
 
-Compose передаёт значения из окружения или локального файла `.env`. Файл с секретами не коммитьте. Параметры `AdminSeed__LoginSeed` и `AdminSeed__PasswordSeed` используются при создании пустой БД; повторный запуск не меняет существующий пароль.
+Compose forwards values from the environment or a local `.env` file. Do not commit secrets. `AdminSeed__LoginSeed` and `AdminSeed__PasswordSeed` apply when creating an empty database; restarting does not change an existing password.
 
-### Доверенные прокси и заголовки `X-Forwarded-*`
+### Trusted proxies and `X-Forwarded-*` headers
 
-Приложение определяет реальный IP клиента и схему (`http`/`https`) из заголовков `X-Forwarded-For`, `X-Forwarded-Proto` и `X-Forwarded-Host`. Эти заголовки подделываются клиентом, поэтому доверять им можно только от своих прокси/балансировщиков. Иначе подменой `X-Forwarded-For` обходится rate-limit — перебор паролей на входе и спам через публичные формы.
+The app determines the real client IP and scheme (`http`/`https`) from the `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host` headers. Clients can forge these headers, so they must only be trusted from your own proxies/load balancers. Otherwise, spoofing `X-Forwarded-For` bypasses rate limiting — password brute force on login and spam through public forms.
 
-Задайте адреса балансировщиков через `Security__TrustedProxies` (в `appsettings.json` — `Security:TrustedProxies`): IP-адреса и подсети в формате CIDR через запятую.
+Set the balancer addresses via `Security__TrustedProxies` (in `appsettings.json` — `Security:TrustedProxies`): comma-separated IP addresses and CIDR subnets.
 
 ```bash
-# docker compose / podman-compose — в окружении или в .env
+# docker compose / podman-compose — in the environment or a .env file
 Security__TrustedProxies=10.0.0.0/8,192.168.1.10,2001:db8::/32
 ```
 
 ```jsonc
-// backend/LandingBuilder.Api/appsettings.json (или appsettings.Production.json)
+// backend/LandingBuilder.Api/appsettings.json (or appsettings.Production.json)
 "Security": {
   "TrustedProxies": "10.0.0.0/8, 192.168.1.10, 2001:db8::/32"
 }
 ```
 
-- **Пусто (по умолчанию)** — заголовкам доверяет любой клиент. Это удобно для локальной разработки и демо, но в продакшене открывает обход rate-limit, если приложение доступно напрямую.
-- **В проде укажите реальные адреса** прокси/балансировщиков — только их заголовки будут учитываться. Приложение рассчитано на работу за reverse-proxy/балансировщиком; при прямом публичном доступе без прокси настройка смысла не имеет.
-- Некорректный IP или подсеть — приложение **не стартует** с понятным сообщением об ошибке.
+- **Empty (default)** — the app trusts these headers from any client. Convenient for local development and demos, but in production it allows bypassing rate limiting if the app is reachable directly.
+- **Set the real proxy/balancer addresses in production** — only their headers will be honored. The app is designed to run behind a reverse proxy/load balancer; with direct public access and no proxy the setting is pointless.
+- An invalid IP or subnet makes the app **fail to start** with a clear error message.
 
-## Первый вход администратора
+## First administrator login
 
-При первом старте (когда в коллекции `users` нет пользователей) автоматически создаётся защищённый аккаунт с ролью `admin`. Его нельзя удалить или лишить роли администратора.
+On the first start (when the `users` collection is empty), a protected `admin` account is created automatically. It cannot be deleted or demoted.
 
-1. Основной сценарий — задать `AdminSeed__LoginSeed` и `AdminSeed__PasswordSeed` через окружение или user-secrets. Эти значения используются при создании, заданный пароль в логи не выводится.
-2. Для демо и тестовых установок можно оставить один или оба параметра пустыми: недостающие значения **генерируются случайно**. Логин имеет вид `admin_<слово>`, пароль содержит 48 шестнадцатеричных символов.
-3. После успешного создания со сгенерированными значениями в лог контейнера `web` **один раз** выводится баннер `SUPERADMIN CREATED` с логином и сгенерированным паролем. Если пароль задан вручную, баннер сообщает об этом без самого пароля. При обоих заданных параметрах баннера нет.
-4. Сохраните сгенерированные данные при первом старте и смените пароль через интерфейс. Повторный запуск не показывает их снова и не меняет существующую учётную запись.
+1. The primary setup uses `AdminSeed__LoginSeed` and `AdminSeed__PasswordSeed` from the environment or user-secrets. The configured password is never logged.
+2. Demo/test installations may leave either or both values empty. Missing values are **generated randomly**: an `admin_<word>` login and a password containing 48 hexadecimal characters.
+3. After successful creation with generated values, the `web` log prints a `SUPERADMIN CREATED` banner **once**, containing the login and generated password. A configured password is replaced with a configuration notice. No credential banner is printed when both values are configured.
+4. Save generated credentials on the first start and change the password in the interface. Restarting does not print the credentials again or modify an existing account.
 
-Проверить логин:
+Retrieve the credentials from logs:
 
 ```bash
 # Docker
@@ -139,109 +139,109 @@ docker compose logs web
 podman-compose logs web
 ```
 
-Найдите в выводе `SUPERADMIN CREATED`. Вход — на странице `http://localhost:8080/admin/login` (`POST /api/auth/login`). После входа выдаётся cookie-сессия `lb_session`.
+Find `SUPERADMIN CREATED` in the output. Sign in at `http://localhost:8080/admin/login` (`POST /api/auth/login`). After login a `lb_session` cookie is issued.
 
-## Восстановление пароля первого администратора
+## Recovering the original administrator's password
 
-Если пароль утерян, задайте новый через переменную окружения `AdminSeed__PasswordSeed`, затем запустите приложение с аргументом `reset-admin`. Операция меняет пароль защищённой записи на месте, сохраняет её id и логин и отзывает прежние сессии. Другие пользователи сохраняются. Новый пароль обязателен, автоматически не генерируется и в лог не выводится.
+If the password is lost, set a new password through `AdminSeed__PasswordSeed` and start the application with `reset-admin`. This updates the protected account in place, preserves its ID and login, and revokes old sessions. Other users are preserved. The new password is required, is not generated automatically, and is never logged.
 
-Пример для переменной `AdminSeed__PasswordSeed`, уже заданной и экспортированной в текущем окружении. Одноразовый контейнер использует ту же Compose-сеть и БД:
+With `AdminSeed__PasswordSeed` already set and exported in the current environment, run a temporary container on the same Compose network and database:
 
 ```bash
 # Docker
 docker compose stop web
 docker compose run --rm --no-deps -e AdminSeed__PasswordSeed web reset-admin
-# После сообщения о восстановлении остановите одноразовый процесс через Ctrl+C.
+# After the recovery message, stop the temporary process with Ctrl+C.
 docker compose up -d web
 
 # Podman
 podman-compose stop web
 podman-compose run --rm --no-deps -e AdminSeed__PasswordSeed web reset-admin
-# После сообщения о восстановлении остановите одноразовый процесс через Ctrl+C.
+# After the recovery message, stop the temporary process with Ctrl+C.
 podman-compose up -d web
 ```
 
-Поскольку после восстановления приложение продолжает обычный запуск, выполняйте его при остановленном основном контейнере `web`, а затем запускайте основной контейнер снова.
+The recovery process continues normal application startup, so keep the main `web` container stopped until recovery has finished, then start it again.
 
-## Smoke-тест после деплоя
+## Smoke test after deployment
 
 ```bash
 curl -s http://localhost:8080/health                                    # -> Healthy
 curl -s -c /tmp/c.txt -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"login":"<логин>","password":"<пароль>"}'                        # -> 200 + кука lb_session
-curl -s -b /tmp/c.txt http://localhost:8080/api/pages                   # -> 200 (авторизован)
-curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/api/pages # без куки -> 401
+  -d '{"login":"<login>","password":"<password>"}'                      # -> 200 + lb_session cookie
+curl -s -b /tmp/c.txt http://localhost:8080/api/pages                   # -> 200 (authorized)
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/api/pages # without cookie -> 401
 ```
 
-## Структура проекта
+## Project structure
 
 ```
 landing-constructor/
-├── docker-compose.yml            # web (:8080) + mongo в Compose-сети; данные БД в volume
-├── Dockerfile                    # 3 стадии: backend publish, frontend build, final (dist в wwwroot)
+├── docker-compose.yml            # web (:8080) + mongo on a Compose network; database data in volume
+├── Dockerfile                    # 3 stages: backend publish, frontend build, final (dist into wwwroot)
 ├── frontend/                     # React 18 + Vite 5 + TanStack Query + zustand
 │   └── src/
 │       ├── app/                  # main.tsx (SiteSettingsApplier), router.tsx, RequireAuth.tsx
-│       ├── blocks/<type>/        # зарегистрированные блоки: index.ts + Editor.tsx + Renderer.tsx
-│       ├── editor/               # EditorPage, Canvas (drag&drop), Inspector, Sidebar, store (zustand)
+│       ├── blocks/<type>/        # registered blocks: index.ts + Editor.tsx + Renderer.tsx
+│       ├── editor/               # EditorPage, Canvas (drag & drop), Inspector, Sidebar, store (zustand)
 │       ├── features/             # pages, forms, submissions, media, settings, auth
 │       ├── pages/                # HomePage, PublicPage, PreviewPage, Admin/AdminLayout, Login
-│       ├── renderer/             # BlockRenderer (порядок блоков в index.ts)
+│       ├── renderer/             # BlockRenderer (block order in index.ts)
 │       └── shared/               # api.ts, types.ts, blocks/registry.ts, ui/, usePageTitle.ts
 └── backend/
-    ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (тонкие), GlobalExceptionHandler,
-    │                             #   Services/ (AppServices — application-слой), Mappers/ (Mapperly),
-    │                             #   Seeding/, Spa/ (мета-теги для index.html)
-    ├── LandingBuilder.Core/      # Только домен: модели, интерфейсы репозиториев, доменные сервисы,
-    │                             #   Settings/, исключение DomainValidationException
-    ├── LandingBuilder.Data/      # MongoDB-репозитории (Repositories/), Bson/ (кастомные BSON-сериализаторы)
-    ├── Skidbladnir.DataProtection.MongoDb/ # Локальная адаптация провайдера под .NET 10 / MongoDB.Driver 3
-    └── LandingBuilder.Shared/    # Только DTO (позиционные record, одна строка), никакой логики
+    ├── LandingBuilder.Api/       # Composition root: Program.cs, Controllers/ (thin), GlobalExceptionHandler,
+    │                             #   Services/ (AppServices — application layer), Mappers/ (Mapperly),
+    │                             #   Seeding/, Spa/ (meta tags for index.html)
+    ├── LandingBuilder.Core/      # Domain only: models, repository interfaces, domain services,
+    │                             #   Settings/, DomainValidationException
+    ├── LandingBuilder.Data/      # MongoDB repositories (Repositories/), Bson/ (custom BSON serializers)
+    ├── Skidbladnir.DataProtection.MongoDb/ # Local provider adaptation for .NET 10 / MongoDB.Driver 3
+    └── LandingBuilder.Shared/    # DTOs only (positional one-line records), no logic
 ```
 
-### Слои и зависимости
+### Layers and dependencies
 
-- `Shared` ничего не референсит; `Data` → `Core`; `Core` — автономен (только домен).
-- `Api` → `Core`, `Data`, `Shared` (+ Mapperly/Scrypt): composition root, HTTP, application-слой `Services/`, мапперы.
-- Провайдер Data Protection временно подключён из `backend/Skidbladnir.DataProtection.MongoDb`,
-  чтобы сохранить ключи и сессии при переходе на MongoDB.Driver 3.14.0; изменения для переноса
-  в Skidbladnir описаны в [README провайдера](backend/Skidbladnir.DataProtection.MongoDb/README.md).
-- DI-регистрации сгруппированы в extension-методы: `Api/ServiceCollectionExtensions`
+- `Shared` references nothing; `Data` → `Core`; `Core` is self-contained (domain only).
+- `Api` → `Core`, `Data`, `Shared` (+ Mapperly/Scrypt): composition root, HTTP, application layer `Services/`, mappers.
+- Data Protection temporarily references `backend/Skidbladnir.DataProtection.MongoDb` to preserve
+  existing keys and sessions when upgrading to MongoDB.Driver 3.14.0. Changes to move back
+  to Skidbladnir are listed in the [provider README](backend/Skidbladnir.DataProtection.MongoDb/README.md).
+- DI registrations are grouped into extension methods: `Api/ServiceCollectionExtensions`
   (`AddApplicationOptions`, `AddAuth`, `AddAppServices`, `AddApiInfrastructure`)
-  и `Data/DataServiceCollectionExtensions` (`AddRepositories`); в `Program.cs` — только
-  composition-root подробности (Mongo-клиент, BSON-сериализаторы, Data Protection).
-- Коллекции Mongo — lowercase plural (`users`, `pages`, `forms`, `submissions`, `settings`);
-  имена BSON-полей — camelCase через `[BsonElement]`; служебные коллекции: `data_protection_keys`, GridFS `fs.files`.
+  and `Data/DataServiceCollectionExtensions` (`AddRepositories`); `Program.cs` keeps only
+  composition-root details (Mongo client, BSON serializers, Data Protection).
+- Mongo collections are lowercase plural (`users`, `pages`, `forms`, `submissions`, `settings`);
+  BSON field names are camelCase via `[BsonElement]`; service collections: `data_protection_keys`, GridFS `fs.files`.
 
-### Основные API
+### Main API endpoints
 
 - `api/auth`: `login`, `logout`, `me`, `change-password`.
-- `api/users` (admin): список, создание, удаление, смена роли и административный сброс пароля.
+- `api/users` (admin): list, create, delete, change role, and reset password.
 - `api/pages`: CRUD, `{id}/publish`, `{id}/home`, `{id}/duplicate`, `{id}/replace`.
 - `api/forms`: CRUD; `{id}/submissions`, `{id}/submissions/export.csv`.
-- `api/submissions`: список с фильтрами/пагинацией, `export.csv`, `PATCH {id}` (status/notes), `DELETE {id}`.
-- `api/backup` (авторизовано): `GET/POST content` — экспорт/импорт содержимого (JSON, полная замена); `GET/POST media` — экспорт/импорт медиа (ZIP, восстановление GridFS с сохранением id).
-- `api/media`: upload (authorized), `GET {id}` (публично, стрим), `{id}/meta`, list, delete.
-- `api/settings` (authorized) и `api/public/settings` (публично).
-- `api/public/pages`: `home`, `{slug}`, `preview/{id}` (authorized — превью черновика).
-- `api/public/forms/{formId}` и `{formId}/submit`.
+- `api/submissions`: list with filters/pagination, `export.csv`, `PATCH {id}` (status/notes), `DELETE {id}`.
+- `api/backup` (authorized): `GET/POST content` — export/import of content (JSON, full replace); `GET/POST media` — export/import of media (ZIP, id-preserving GridFS restore).
+- `api/media`: upload (authorized), `GET {id}` (public stream), `{id}/meta`, list, delete.
+- `api/settings` (authorized) and `api/public/settings` (public).
+- `api/public/pages`: `home`, `{slug}`, `preview/{id}` (authorized — draft preview).
+- `api/public/forms/{formId}` and `{formId}/submit`.
 
-## Разработка
+## Development
 
-### Сборка и проверка
+### Build and checks
 
 ```bash
 # backend
-dotnet build backend/LandingBuilder.Api/LandingBuilder.Api.csproj     # 0 ошибок обязательно
+dotnet build backend/LandingBuilder.Api/LandingBuilder.Api.csproj     # 0 errors required
 
-# frontend (tsc + vite; образ подхватит свежий dist при следующей сборке)
+# frontend (tsc + vite; the image picks up fresh dist on the next build)
 cd frontend && npm run build
 ```
 
-Порядок проверки изменений: backend build → frontend build → пересборка образа и редеплой → smoke-тесты ключевых эндпоинтов (см. выше). Если менялись AppService/контроллеры — проверить реальный запрос через curl с кукой сессии.
+Change verification order: backend build → frontend build → image rebuild and redeploy → smoke tests of key endpoints (above). If AppServices/controllers were changed, verify a real request with a session cookie via curl.
 
-Unit, компонентные и интеграционные тесты:
+Run unit, component, and integration tests:
 
 ```bash
 dotnet test tests/LandingBuilder.Tests/LandingBuilder.Tests.csproj
@@ -249,33 +249,22 @@ dotnet test tests/LandingBuilder.IntegrationTests/LandingBuilder.IntegrationTest
 npm --prefix frontend test
 ```
 
-Интеграционные тесты поднимают временную MongoDB через Testcontainers. Для них нужен доступный Docker API или настроенный совместимый Podman socket; рабочая БД не используется.
+Integration tests start a temporary MongoDB through Testcontainers. They require an available Docker API or a configured compatible Podman socket and do not use the application database.
 
-🔓 **Важно:** креды админки и доступ к БД не хранить в коде и не коммитить — только через env / user-secrets.
+🔓 **Important:** never store admin credentials or DB access in code or commit them — use env / user-secrets only.
 
-### Development-режим (без контейнера приложения)
+### Development mode (without an application container)
 
-Mongo поднимается контейнером, backend — `dotnet run` из `backend/LandingBuilder.Api/` (по умолчанию `http://localhost:5000`; в `wwwroot` лежит индекс-заглушка), frontend dev-сервер — `npm run dev` в `frontend/` (порт 5173; для dev настроен CORS и Vite proxy `/api` → `http://localhost:5000`). API в dev доступен через прокси: `http://localhost:5173/api`.
+Mongo runs in a container, backend via `dotnet run` from `backend/LandingBuilder.Api/` (by default `http://localhost:5000`; `wwwroot` holds an index stub), frontend dev server via `npm run dev` in `frontend/` (port 5173; dev CORS and a Vite proxy `/api` → `http://localhost:5000` are configured). In dev the API is reached through the proxy at `http://localhost:5173/api`.
 
-### Каталог блоков MCP
+### Conventions (brief)
 
-При локальном запуске backend использует сохранённый в репозитории каталог `frontend/mcp/block-catalog.json`, если свежий артефакт ещё не собран. После изменения определений блоков обновите сохранённый каталог из корня репозитория и добавьте его в тот же коммит.
+- Thin controllers: accept request → call an AppService method (with `userId` argument) → return an HTTP response.
+- Validation/business errors use `DomainValidationException(code, message, statusCode)` handled by `GlobalExceptionHandler`; "not found" — AppService returns `null`, controller responds with `NotFound()`.
+- Mappers (Mapperly) live only in `Api/Mappers/`, DTOs only in `Shared`; nested mapping paths are written as strings, not `nameof()`.
+- Custom BSON serializers live only in `Data/Bson/` and are registered via `builder.Services.AddMongoBsonSerializers()`.
+- Form anti-spam: honeypot + minimum submit time; on a hit the submit returns `{ success: true }` but the submission is not saved.
 
-```bash
-npm --prefix frontend run build:mcp-catalog
-cp frontend/artifacts/mcp/block-catalog.json frontend/mcp/block-catalog.json
-```
+## License
 
-`npm run build` всегда генерирует свежий каталог из определений блоков в `frontend/artifacts/mcp/block-catalog.json`. Docker копирует этот артефакт в образ. Для собственного пути используйте `Mcp__CatalogPath`. После обновления каталога перезапустите backend.
-
-### Конвенции (кратко)
-
-- Контроллеры тонкие: принимают запрос → вызывают метод AppService (с `userId` аргументом) → возвращают HTTP-ответ.
-- Валидация/бизнес-ошибки — `DomainValidationException(code, message, statusCode)`, обрабатывает `GlobalExceptionHandler`; «не найдено» — AppService возвращает `null`, контроллер отвечает `NotFound()`.
-- Мапперы (Mapperly) — только в `Api/Mappers/`, DTO — только в `Shared`; пути вложенных свойств в Mapperly — строкой, не `nameof()`.
-- Кастомные BSON-сериализаторы — только в `Data/Bson/`, регистрируются через `builder.Services.AddMongoBsonSerializers()`.
-- Анти-спам форм: honeypot + минимальное время отправки; при срабатывании submit возвращает `{ success: true }`, но заявка не сохраняется.
-
-## Лицензия
-
-Проект — общественное достояние (Unlicense) — [LICENSE](LICENSE). Подробности и мотивация в самом файле. Сторонние пакеты и образы распространяются под собственными лицензиями — см. [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+The project is public domain (Unlicense) — [LICENSE](LICENSE). Details and motivation are in the file itself. Third-party packages and images are distributed under their own licenses — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
